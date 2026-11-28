@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>GS-010 v4.3 Pro • Quản Trị Trung Tâm Đào Tạo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    :root { --edu-brand: #4338CA; --edu-dark: #0F172A; --edu-bg: #F8FAFC; }
+    body { background: var(--edu-bg); font-family: 'Segoe UI', system-ui, sans-serif; color: #1E293B; padding-bottom: 70px; }
+    .topbar { background: linear-gradient(135deg, #0F172A 0%, #4338CA 100%); color: #fff; padding: 10px 16px; position: sticky; top: 0; z-index: 1020; }
+    .nav-pills .nav-link { color: #334155; font-weight: 600; font-size: 0.84rem; white-space: nowrap; border-radius: 8px; }
+    .nav-pills .nav-link.active { background: var(--edu-brand); color: #fff; }
+    .section-card { background: #fff; border-radius: 12px; padding: 14px; border: 1px solid #E2E8F0; box-shadow: 0 1px 3px rgba(15,23,42,0.06); }
+    .kpi-card { background: #fff; border-radius: 12px; padding: 14px; border-left: 4px solid var(--edu-brand); box-shadow: 0 1px 3px rgba(15,23,42,0.06); }
+    .table-pro th { background: #0F172A; color: #fff; font-size: 0.78rem; white-space: nowrap; }
+    .table-pro td { font-size: 0.82rem; vertical-align: middle; }
+    .auth-gate-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.92); z-index: 2000; display: flex; align-items: center; justify-content: center; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; }
+    .auth-card { background: #fff; border-radius: 14px; max-width: 440px; width: 100%; padding: 22px; }
+    .loading-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.75); z-index: 2100; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; }
+    .mobile-bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #0F172A; z-index: 1030; overflow-x: auto; white-space: nowrap; padding: 6px 8px; }
+    .mobile-bottom-nav button { color: #CBD5E1; background: none; border: none; font-size: 0.72rem; padding: 4px 10px; }
+    .mobile-bottom-nav button.active { color: #A5B4FC; font-weight: 700; }
+    @media (max-width: 767px) { .desktop-tabs { display: none !important; } .mobile-bottom-nav { display: flex; } }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div id="loadingOverlay" class="loading-overlay d-none no-print"><div class="spinner-border text-light mb-2"></div><div id="loadingText" class="fw-bold small">Đang đồng bộ...</div></div>
+
+  <!-- AUTH GATE -->
+  <div id="authGateOverlay" class="auth-gate-overlay no-print">
+    <div class="auth-card shadow-lg">
+      <div class="text-center mb-3">
+        <span class="badge bg-primary mb-1">GS-010 v4.3 COMMERCIAL PRO</span>
+        <h5 class="fw-bold mb-0">🎓 Quản Trị Trung Tâm Đào Tạo</h5>
+        <div class="small text-secondary" id="authSub">Đăng nhập theo phân quyền nhân sự</div>
+      </div>
+      <div class="mb-2"><label class="small fw-bold">Tên đăng nhập</label><input type="text" id="loginUser" class="form-control" value="admin_edu"></div>
+      <div class="mb-3"><label class="small fw-bold">Mật khẩu</label><input type="password" id="loginPass" class="form-control" value="admin123"></div>
+      <div id="loginErr" class="alert alert-danger py-2 small d-none"></div>
+      <button class="btn btn-primary w-100 fw-bold mb-2" onclick="submitEduLogin()">🔐 Đăng Nhập</button>
+      <div class="p-2 bg-light rounded border small">
+        <div class="fw-bold mb-1">Demo 4 Vai Trò:</div>
+        <div class="d-flex flex-wrap gap-1">
+          <button class="btn btn-outline-danger btn-sm py-0" onclick="fillEduDemo('admin_edu','admin123')">Giám đốc</button>
+          <button class="btn btn-outline-primary btn-sm py-0" onclick="fillEduDemo('tuyensinh','ts123')">Tuyển sinh</button>
+          <button class="btn btn-outline-success btn-sm py-0" onclick="fillEduDemo('giangvien','gv123')">Giảng viên</button>
+          <button class="btn btn-outline-dark btn-sm py-0" onclick="fillEduDemo('ketoan_edu','kt123')">Kế toán</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="topbar no-print">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div><span class="badge bg-warning text-dark me-1">GS-010 v4.3</span><strong id="hdrCenterName">EDUPRO ACADEMY</strong><div class="small opacity-75" id="hdrCenterSub"></div></div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-light btn-sm fw-bold" onclick="reloadEdu()">🔄 Đồng Bộ Sheet</button>
+        <button class="btn btn-danger btn-sm" onclick="logoutEdu()"><i class="bi bi-power"></i></button>
+      </div>
+    </div>
+    <div class="d-flex justify-content-between mt-2 pt-2 border-top border-secondary small">
+      <div>👤 <strong id="hdrEduUser">-</strong> <span id="hdrEduRole" class="badge bg-info text-dark ms-1"></span></div>
+    </div>
+  </header>
+  <div id="eduRoleBanner" class="container-fluid pt-2 no-print d-none"><div class="alert alert-primary py-1 px-3 mb-0 small fw-semibold"></div></div>
+
+  <main class="container-fluid py-3 no-print">
+    <ul class="nav nav-pills gap-1 mb-3 overflow-auto flex-nowrap desktop-tabs">
+      <li class="nav-item"><button class="nav-link active" onclick="switchEduTab('tDash',this)">📊 1. Tổng Quan</button></li>
+      <li class="nav-item" data-roles="EDU_ADMIN,EDU_ADMISSION,EDU_TEACHER"><button class="nav-link" onclick="switchEduTab('tCourse',this)">📚 2. Khóa Học & Lớp</button></li>
+      <li class="nav-item" data-roles="EDU_ADMIN,EDU_ADMISSION"><button class="nav-link" onclick="switchEduTab('tCrm',this)">🔥 3. Tuyển Sinh Kanban</button></li>
+      <li class="nav-item" data-roles="EDU_ADMIN,EDU_ADMISSION,EDU_TEACHER,EDU_ACCOUNTANT"><button class="nav-link" onclick="switchEduTab('tStudent',this)">👩‍🎓 4. Học Viên & Điểm Danh</button></li>
+      <li class="nav-item" data-roles="EDU_ADMIN,EDU_TEACHER"><button class="nav-link" onclick="switchEduTab('tGrade',this)">📝 5. Bảng Điểm & Chứng Nhận</button></li>
+      <li class="nav-item" data-roles="EDU_ADMIN,EDU_ACCOUNTANT"><button class="nav-link" onclick="switchEduTab('tFee',this)">💰 6. Học Phí & Công Nợ</button></li>
+      <li class="nav-item admin-only-el"><button class="nav-link" onclick="switchEduTab('tSet',this)">⚙️ 7. Cấu Hình & Email</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchEduTab('tGuide',this)">📘 8. Cẩm Nang</button></li>
+    </ul>
+
+    <!-- TAB 1 -->
+    <section id="tDash" class="edu-tab">
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="kpi-card"><div class="small text-secondary fw-bold">HỌC VIÊN CHÍNH THỨC</div><h4 class="fw-bold mb-0 text-primary" id="kpiStudents">0</h4></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi-card"><div class="small text-secondary fw-bold">LEAD CHỜ ĐÓNG PHÍ</div><h4 class="fw-bold mb-0 text-danger" id="kpiHotLeads">0</h4></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi-card manager-admin-only"><div class="small text-secondary fw-bold">TỔNG HỌC PHÍ ĐÃ THU</div><h4 class="fw-bold mb-0 text-success" id="kpiPaidFee">0 đ</h4></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi-card manager-admin-only"><div class="small text-secondary fw-bold">CÔNG NỢ CHƯA THU</div><h4 class="fw-bold mb-0 text-warning" id="kpiDebtFee">0 đ</h4></div></div>
+      </div>
+      <div class="section-card"><h6 class="fw-bold mb-2">🏫 Lớp Học & Lịch Giảng Đang Hoạt Động</h6><div id="dashClassCards" class="row g-2"></div></div>
+    </section>
+
+    <!-- TAB 2: COURSES & CLASSES -->
+    <section id="tCourse" class="edu-tab d-none">
+      <div class="section-card mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><h6 class="fw-bold mb-0">📚 Khóa Học & Giáo Trình Drive</h6><div class="d-flex gap-2"><button class="btn btn-success btn-sm fw-bold manager-admin-only" onclick="openEduImportModal('COURSE')">📥 Import Excel / Mẫu</button><button class="btn btn-primary btn-sm fw-bold manager-admin-only" onclick="openCourseModal()">➕ Thêm Khóa</button></div></div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã Khóa</th><th>Tên Khóa Học</th><th>Danh Mục</th><th class="text-end">Số Buổi</th><th class="text-end">Học Phí</th><th>Giáo Trình</th><th>Sửa</th></tr></thead><tbody id="courseBody"></tbody></table></div>
+      </div>
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><h6 class="fw-bold mb-0">🏫 Lớp Học & Lịch Giảng</h6><div class="d-flex gap-2"><button class="btn btn-success btn-sm fw-bold" onclick="openEduImportModal('CLASS')">📥 Import Excel / Mẫu</button><button class="btn btn-dark btn-sm fw-bold" onclick="openClassModal()">➕ Mở Lớp</button></div></div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã Lớp</th><th>Tên Lớp</th><th>Khóa</th><th>Giảng Viên</th><th>Lịch Học</th><th>Phòng/Zoom</th><th>Tài Liệu Lớp</th><th>Trạng Thái</th><th>Sửa</th></tr></thead><tbody id="classBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CRM KANBAN + EXCEL/DRIVE -->
+    <section id="tCrm" class="edu-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0">🔥 CRM Tuyển Sinh Kanban (<code>CRM_TUYEN_SINH_KANBAN</code>)</h6>
+          <div class="d-flex flex-wrap gap-2">
+            <div class="btn-group btn-group-sm"><button class="btn btn-primary fw-bold" onclick="toggleEduCrm('KB')">Kanban</button><button class="btn btn-outline-primary fw-bold" onclick="toggleEduCrm('TB')">Bảng</button></div>
+            <button class="btn btn-success btn-sm fw-bold" onclick="openEduImportModal('LEAD')">📥 Import Excel / Sync Drive</button>
+            <button class="btn btn-danger btn-sm fw-bold" onclick="openLeadModal()">➕ Thêm Lead</button>
+          </div>
+        </div>
+        <div id="eduKbBox" class="row g-2">
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onEduDrop(event,'MOI_DANG_KY')"><div class="fw-bold small mb-2">1. MỚI ĐĂNG KÝ (<span id="ekbCntMOI_DANG_KY">0</span>)</div><div id="ekbMOI_DANG_KY" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onEduDrop(event,'DA_TEST_TRINH_DO')"><div class="fw-bold small text-primary mb-2">2. ĐÃ TEST (<span id="ekbCntDA_TEST_TRINH_DO">0</span>)</div><div id="ekbDA_TEST_TRINH_DO" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onEduDrop(event,'CHO_DONG_HOC_PHI')"><div class="fw-bold small text-danger mb-2">3. CHỜ ĐÓNG PHÍ (<span id="ekbCntCHO_DONG_HOC_PHI">0</span>)</div><div id="ekbCHO_DONG_HOC_PHI" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onEduDrop(event,'DA_NHAP_HOC')"><div class="fw-bold small text-success mb-2">4. ĐÃ NHẬP HỌC (<span id="ekbCntDA_NHAP_HOC">0</span>)</div><div id="ekbDA_NHAP_HOC" class="d-flex flex-column gap-2"></div></div></div>
+        </div>
+        <div id="eduTbBox" class="table-responsive d-none"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã</th><th>Họ Tên</th><th>SĐT</th><th>Khóa</th><th class="text-end">Học Phí</th><th>Kanban</th><th>Sửa</th></tr></thead><tbody id="leadBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: STUDENTS & ATTENDANCE -->
+    <section id="tStudent" class="edu-tab d-none">
+      <div class="section-card mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><h6 class="fw-bold mb-0">👩‍🎓 Hồ Sơ Học Viên</h6><div class="d-flex gap-2"><button class="btn btn-success btn-sm fw-bold" onclick="openEduImportModal('STUDENT')">📥 Import Excel / Mẫu</button><button class="btn btn-primary btn-sm fw-bold" onclick="openStudentModal()">➕ Thêm Học Viên</button></div></div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã HV</th><th>Họ Tên</th><th>SĐT</th><th>Lớp</th><th>Ngày Nhập Học</th><th>Hồ Sơ / File</th><th>Trạng Thái</th><th>Thao Tác</th></tr></thead><tbody id="studentBody"></tbody></table></div>
+      </div>
+      <div class="section-card">
+        <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold mb-0">✅ Điểm Danh Chuyên Cần (Tự báo Email nếu vắng không phép)</h6><button class="btn btn-dark btn-sm fw-bold" onclick="openAttModal()">➕ Điểm Danh</button></div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã</th><th>Ngày</th><th>Lớp</th><th>Học Viên</th><th>Trạng Thái</th><th>Ghi Chú</th></tr></thead><tbody id="attBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: GRADES -->
+    <section id="tGrade" class="edu-tab d-none">
+      <div class="section-card">
+        <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold mb-0">📝 Bảng Điểm & In Chứng Nhận</h6><button class="btn btn-primary btn-sm fw-bold" onclick="openGradeModal()">➕ Nhập Điểm</button></div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã</th><th>Học Viên</th><th>Lớp</th><th class="text-end">Đầu Vào</th><th class="text-end">Giữa Kỳ</th><th class="text-end">Cuối Kỳ</th><th class="text-end">TB</th><th>Xếp Loại</th><th>In</th></tr></thead><tbody id="gradeBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: FEES + INLINE -->
+    <section id="tFee" class="edu-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+          <h6 class="fw-bold mb-0">💰 Học Phí & Công Nợ (<code>HOC_PHI_CONG_NO</code>)</h6>
+          <div class="d-flex gap-2">
+            <button id="btnToggleFeeIn" class="btn btn-outline-warning text-dark btn-sm fw-bold" onclick="toggleFeeInline()">✏️ Sửa Nhanh List</button>
+            <button id="btnSaveFeeIn" class="btn btn-success btn-sm fw-bold d-none" onclick="saveFeeInline()">💾 Lưu List</button>
+            <button class="btn btn-primary btn-sm fw-bold" onclick="openFeeModal()">➕ Thu Học Phí</button>
+          </div>
+        </div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã</th><th>Ngày</th><th>Học Viên</th><th>Khóa</th><th class="text-end">Học Phí</th><th class="text-end">Đã Đóng</th><th class="text-end">Còn Nợ</th><th>Trạng Thái</th><th>In / Sửa</th></tr></thead><tbody id="feeBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: SETTINGS -->
+    <section id="tSet" class="edu-tab d-none">
+      <div id="eduSetLock" class="alert alert-danger d-none">🔒 Chỉ Giám Đốc Trung Tâm (EDU_ADMIN) mới được truy cập!</div>
+      <div id="eduSetBox" class="row g-3">
+        <div class="col-lg-5"><div class="section-card">
+          <h6 class="fw-bold mb-2">⚙️ Cấu Hình & Email Tự Động</h6>
+          <div class="row g-2">
+            <div class="col-12"><label class="small fw-bold">Tên Trung Tâm</label><input type="text" id="cfgCName" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="small fw-bold">Hotline</label><input type="text" id="cfgCHot" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="small fw-bold">Email Giám Đốc</label><input type="email" id="cfgCEmail" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="small fw-bold">Địa Chỉ</label><input type="text" id="cfgCAddr" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="small fw-bold">TK Ngân Hàng QR</label><input type="text" id="cfgCBank" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="small fw-bold">Tự Động Gửi Email</label><select id="cfgCAuto" class="form-select form-select-sm"><option value="ON">ON</option><option value="OFF">OFF</option></select></div>
+            <div class="col-12"><button class="btn btn-primary btn-sm w-100 fw-bold" onclick="saveEduSetForm()">💾 Lưu Cấu Hình</button></div>
+            <div class="col-6"><button class="btn btn-success btn-sm w-100 fw-bold" onclick="setupEduDailyEmail()">⏰ Bật Email 08:00</button></div>
+            <div class="col-6"><button class="btn btn-outline-danger btn-sm w-100 fw-bold" onclick="testEduDigestEmail()">📨 Gửi Test Email</button></div>
+          </div>
+        </div></div>
+        <div class="col-lg-7"><div class="section-card">
+          <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold mb-0">🔐 Tài Khoản Nhân Sự</h6><button class="btn btn-dark btn-sm" onclick="openEduUserModal()">➕ Thêm User</button></div>
+          <div class="table-responsive"><table class="table table-sm table-bordered"><thead><tr><th>User</th><th>Họ Tên</th><th>Role</th><th>Trạng Thái</th><th>Sửa</th></tr></thead><tbody id="eduUserBody"></tbody></table></div>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- TAB 8: GUIDE -->
+    <section id="tGuide" class="edu-tab d-none"><div class="section-card"><h6 class="fw-bold mb-2">📘 Cẩm Nang Vận Hành</h6><div id="eduGuideBox" class="row g-2"></div></div></section>
+  </main>
+
+  <nav class="mobile-bottom-nav no-print">
+    <button class="active" onclick="switchEduTab('tDash',this)">📊 Tổng quan</button>
+    <button data-roles="EDU_ADMIN,EDU_ADMISSION,EDU_TEACHER" onclick="switchEduTab('tCourse',this)">📚 Khóa/Lớp</button>
+    <button data-roles="EDU_ADMIN,EDU_ADMISSION" onclick="switchEduTab('tCrm',this)">🔥 Kanban</button>
+    <button onclick="switchEduTab('tStudent',this)">👩‍🎓 Điểm danh</button>
+    <button data-roles="EDU_ADMIN,EDU_ACCOUNTANT" onclick="switchEduTab('tFee',this)">💰 Học phí</button>
+    <button class="admin-only-el" onclick="switchEduTab('tSet',this)">⚙️ Cài đặt</button>
+  </nav>
+
+  <!-- PRINT MODAL -->
+  <div class="modal fade" id="modalEduPrint" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2 no-print">
+      <h6 class="modal-title fw-bold">🖨️ In Biên Lai / Chứng Nhận (A4 / K80)</h6>
+      <div class="d-flex gap-2 ms-auto me-2">
+        <select id="eduPaper" class="form-select form-select-sm" style="width:110px;" onchange="renderEduPrint()"><option value="A4">Khổ A4</option><option value="K80">Khổ K80</option></select>
+        <button class="btn btn-warning btn-sm fw-bold" onclick="window.print()">🖨️ In Ngay</button>
+      </div>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <div class="p-2 mb-2 bg-light border rounded d-flex gap-2 no-print">
+        <input type="email" id="eduPrintEmail" class="form-control form-control-sm" placeholder="Email phụ huynh / học viên...">
+        <button class="btn btn-primary btn-sm fw-bold" onclick="sendEduPrintEmail()">📧 Gửi Email</button>
+      </div>
+      <div id="eduPrintBody"></div>
+    </div>
+  </div></div></div>
+
+  <!-- MODALS -->
+  <div class="modal fade" id="modalCourse" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-primary text-white py-2"><h6 class="modal-title fw-bold">📚 Khóa Học & Giáo Trình</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Khóa</label><input type="text" id="cCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Khóa</label><input type="text" id="cName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Danh Mục</label><input type="text" id="cCat" class="form-control form-control-sm" value="NGOAI_NGU"></div>
+      <div class="col-4"><label class="small fw-bold">Số Buổi</label><input type="number" id="cSess" class="form-control form-control-sm" value="24"></div>
+      <div class="col-4"><label class="small fw-bold">Học Phí</label><input type="number" id="cFee" class="form-control form-control-sm" value="10000000"></div>
+      <div class="col-12 mt-2 p-2 bg-light border rounded"><label class="small fw-bold">📎 Upload Giáo Trình (Drive/PDF/Word)</label><div class="d-flex gap-1"><input type="file" id="cDocFile" class="form-control form-control-sm"><button type="button" class="btn btn-outline-primary btn-sm" onclick="uploadCourseDoc()">Upload</button></div><div id="cDocPrev" class="small mt-1"></div></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-primary btn-sm fw-bold" onclick="submitCourse()">💾 Lưu Khóa Học</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalClass" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2"><h6 class="modal-title fw-bold">🏫 Lớp Học</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Lớp</label><input type="text" id="clCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Lớp</label><input type="text" id="clName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Mã Khóa</label><input type="text" id="clCourse" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Giảng Viên</label><input type="text" id="clTeacher" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Lịch Học</label><input type="text" id="clSched" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Phòng / Zoom</label><input type="text" id="clRoom" class="form-control form-control-sm"></div>
+      <div class="col-12 mt-2 p-2 bg-light border rounded"><label class="small fw-bold">📎 Upload Tài Liệu / Slide Lớp (Drive/PDF/Word/Excel)</label><div class="d-flex gap-1"><input type="file" id="clDocFile" class="form-control form-control-sm"><button type="button" class="btn btn-outline-primary btn-sm" onclick="uploadClassDoc()">Upload</button></div><div id="clDocPrev" class="small mt-1"></div></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-dark btn-sm fw-bold" onclick="submitClass()">💾 Lưu Lớp</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalLead" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-danger text-white py-2"><h6 class="modal-title fw-bold">🔥 Lead Tuyển Sinh</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Lead</label><input type="text" id="lCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Họ Tên</label><input type="text" id="lName" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">SĐT</label><input type="text" id="lPhone" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Email</label><input type="email" id="lEmail" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Khóa Quan Tâm</label><input type="text" id="lCourse" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Học Phí Dự Kiến</label><input type="number" id="lFee" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Cột Kanban</label><select id="lStage" class="form-select form-select-sm"><option value="MOI_DANG_KY">MOI_DANG_KY</option><option value="DA_TEST_TRINH_DO">DA_TEST_TRINH_DO</option><option value="CHO_DONG_HOC_PHI">CHO_DONG_HOC_PHI</option><option value="DA_NHAP_HOC">DA_NHAP_HOC</option></select></div>
+      <div class="col-6"><label class="small fw-bold">Tư Vấn Viên</label><input type="text" id="lAdv" class="form-control form-control-sm"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-danger btn-sm fw-bold" onclick="submitLead()">💾 Lưu Lead</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalEduImport" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-success text-white py-2"><h6 class="modal-title fw-bold">📥 Import Excel / Sync Drive & Tải File Mẫu Chuẩn</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12">
+        <label class="small fw-bold">Chọn Danh Mục Cần Import / Đồng Bộ:</label>
+        <select id="eduImportEntity" class="form-select form-select-sm">
+          <option value="STUDENT">👩‍🎓 Danh Sách Học Viên (HO_SO_HOC_VIEN)</option>
+          <option value="COURSE">📚 Danh Sách Khóa Học (KHOA_HOC_CHUONG_TRINH)</option>
+          <option value="CLASS">🏫 Danh Sách Lớp Học (LOP_HOC_LICH_GIANG)</option>
+          <option value="LEAD">🔥 Danh Sách Tuyển Sinh CRM (CRM_TUYEN_SINH_KANBAN)</option>
+        </select>
+      </div>
+      <div class="col-md-6"><div class="p-3 border rounded bg-light h-100">
+        <div class="fw-bold text-success mb-2">1. Upload Excel / CSV (.xlsx, .xls, .csv)</div>
+        <input type="file" id="eduExcelIn" class="form-control form-control-sm mb-2" accept=".xlsx,.xls,.csv" onchange="prevEduExcel()">
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="downloadEduExcelTemplate()">⬇️ Tải File Excel Mẫu</button>
+          <button type="button" id="btnEduExSync" class="btn btn-success btn-sm fw-bold d-none" onclick="submitEduExcel()">🚀 Đồng Bộ (<span id="eduExCnt">0</span> dòng)</button>
+        </div>
+        <div id="eduExPrev" class="small mt-2"></div>
+      </div></div>
+      <div class="col-md-6"><div class="p-3 border rounded bg-light h-100">
+        <div class="fw-bold text-primary mb-2">2. Link Google Sheet / Drive</div>
+        <input type="text" id="eduDriveIn" class="form-control form-control-sm mb-2" placeholder="https://docs.google.com/spreadsheets/d/...">
+        <button type="button" class="btn btn-primary btn-sm w-100 fw-bold" onclick="submitEduDrive()">🔄 Quét Drive & Đồng Bộ</button>
+      </div></div>
+    </div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalStudent" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-primary text-white py-2"><h6 class="modal-title fw-bold">👩‍🎓 Học Viên</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã HV</label><input type="text" id="sCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Họ Tên</label><input type="text" id="sName" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">SĐT</label><input type="text" id="sPhone" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Lớp</label><input type="text" id="sClass" class="form-control form-control-sm"></div>
+      <div class="col-12 mt-2 p-2 bg-light border rounded"><label class="small fw-bold">📎 Upload Hồ Sơ / Bài Test Học Viên (Drive/PDF/Ảnh)</label><div class="d-flex gap-1"><input type="file" id="sDocFile" class="form-control form-control-sm"><button type="button" class="btn btn-outline-primary btn-sm" onclick="uploadStudentDoc()">Upload</button></div><div id="sDocPrev" class="small mt-1"></div></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-primary btn-sm fw-bold" onclick="submitStudent()">💾 Lưu Học Viên</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalAtt" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2"><h6 class="modal-title fw-bold">✅ Điểm Danh</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-6"><label class="small fw-bold">Mã Lớp</label><input type="text" id="aClass" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Mã HV</label><input type="text" id="aStuCode" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Tên HV</label><input type="text" id="aStuName" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Trạng Thái</label><select id="aStatus" class="form-select form-select-sm"><option value="CO_MAT">CO_MAT</option><option value="VANG_CO_PHEP">VANG_CO_PHEP</option><option value="VANG_KHONG_PHEP">VANG_KHONG_PHEP</option></select></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-dark btn-sm fw-bold" onclick="submitAtt()">💾 Lưu Điểm Danh</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalGrade" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-info text-dark py-2"><h6 class="modal-title fw-bold">📝 Nhập Điểm Học Viên</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Điểm</label><input type="text" id="gCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Mã HV</label><input type="text" id="gStuCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Lớp</label><input type="text" id="gClass" class="form-control form-control-sm"></div>
+      <div class="col-12"><label class="small fw-bold">Họ Tên HV</label><input type="text" id="gStuName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Đầu Vào</label><input type="number" step="0.1" id="gEntry" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Giữa Kỳ</label><input type="number" step="0.1" id="gMid" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Cuối Kỳ</label><input type="number" step="0.1" id="gFinal" class="form-control form-control-sm"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-info btn-sm fw-bold" onclick="submitGrade()">💾 Lưu Điểm</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalFee" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-warning text-dark py-2"><h6 class="modal-title fw-bold">💰 Phiếu Thu Học Phí</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Phiếu</label><input type="text" id="fCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Mã HV</label><input type="text" id="fStuCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Mã Khóa</label><input type="text" id="fCourse" class="form-control form-control-sm"></div>
+      <div class="col-12"><label class="small fw-bold">Tên Học Viên</label><input type="text" id="fStuName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Học Phí Gốc</label><input type="number" id="fBase" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Giảm Giá</label><input type="number" id="fDisc" class="form-control form-control-sm" value="0"></div>
+      <div class="col-4"><label class="small fw-bold">Đã Đóng</label><input type="number" id="fPaid" class="form-control form-control-sm"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-warning btn-sm fw-bold" onclick="submitFee()">💾 Lưu Phiếu Thu</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalEduUser" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2"><h6 class="modal-title fw-bold">🔐 Tài Khoản</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-6"><label class="small fw-bold">Username</label><input type="text" id="euUser" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Mật Khẩu</label><input type="text" id="euPass" class="form-control form-control-sm"></div>
+      <div class="col-12"><label class="small fw-bold">Họ Tên</label><input type="text" id="euName" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Vai Trò</label><select id="euRole" class="form-select form-select-sm"><option value="EDU_ADMIN">EDU_ADMIN</option><option value="EDU_ADMISSION">EDU_ADMISSION</option><option value="EDU_TEACHER">EDU_TEACHER</option><option value="EDU_ACCOUNTANT">EDU_ACCOUNTANT</option></select></div>
+      <div class="col-6"><label class="small fw-bold">Trạng Thái</label><select id="euStatus" class="form-select form-select-sm"><option value="HOAT_DONG">HOAT_DONG</option><option value="KHOA">KHOA</option></select></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-success btn-sm fw-bold" onclick="submitEduUser()">Lưu</button></div>
+  </div></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    var ACTIVE_TENANT_ID = <?!= typeof TENANT_ID !== 'undefined' ? JSON.stringify(TENANT_ID) : '""' ?>;
+    var RAW_PAYLOAD = <?!= typeof INITIAL_PAYLOAD_JSON !== 'undefined' ? INITIAL_PAYLOAD_JSON : 'null' ?>;
+    var ST = { currentUser: null, config: {}, courses: [], classes: [], leads: [], students: [], attendance: [], grades: [], fees: [], users: [], guides: [] };
+    var FEE_INLINE = false, COURSE_DOCS = [], CLASS_DOCS = [], STUDENT_DOCS = [], PARSED_EDU_EXCEL = [], EDU_PRINT = null;
+
+    function fmtVnd(n) { return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ'; }
+    function showLd(t) { document.getElementById('loadingText').textContent = t || 'Đang xử lý...'; document.getElementById('loadingOverlay').classList.remove('d-none'); }
+    function hideLd() { document.getElementById('loadingOverlay').classList.add('d-none'); }
+    function actor() { var u = ST.currentUser || {}; return { actorUser: u.username || '', actorRole: u.role || '' }; }
+    function isEduAdm() { return ST.currentUser && ST.currentUser.role === 'EDU_ADMIN'; }
+    function fillEduDemo(u, p) { document.getElementById('loginUser').value = u; document.getElementById('loginPass').value = p; }
+    function switchEduTab(id, btn) {
+      document.querySelectorAll('.edu-tab').forEach(function(s) { s.classList.add('d-none'); });
+      document.getElementById(id).classList.remove('d-none');
+      document.querySelectorAll('.desktop-tabs .nav-link, .mobile-bottom-nav button').forEach(function(b) { b.classList.remove('active'); });
+      if (btn) btn.classList.add('active');
+    }
+
+    function submitEduLogin() {
+      showLd('Đang xác thực...');
+      google.script.run.withSuccessHandler(function(r) {
+        hideLd();
+        if (r && r.success) { ST.currentUser = r.user; document.getElementById('authGateOverlay').classList.add('d-none'); applyEduRbac(); switchEduTab('tDash', document.querySelector('.desktop-tabs .nav-link')); renderAllEdu(); }
+        else { var e = document.getElementById('loginErr'); e.textContent = (r && r.error) || 'Lỗi!'; e.classList.remove('d-none'); }
+      }).withFailureHandler(function(e) { hideLd(); alert(e.message); })
+        .verifyEduLogin({ username: document.getElementById('loginUser').value, password: document.getElementById('loginPass').value, tenantId: ACTIVE_TENANT_ID });
+    }
+    function logoutEdu() { ST.currentUser = null; document.getElementById('authGateOverlay').classList.remove('d-none'); }
+    function reloadEdu() { showLd('Đang đồng bộ...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).getEduInitialData(ACTIVE_TENANT_ID); }
+    
+    function enforceDataRolesRbac_(role, fullName) {
+      var r = String(role || '').trim();
+      var descMap = {
+  'EDU_ADMIN': 'Toàn quyền Giám Đốc Trung Tâm (8 phân hệ, Tài chính, Cấu hình & Email tự động)',
+  'EDU_ADMISSION': 'Tư Vấn Tuyển Sinh (Khóa học, Kanban Tuyển sinh, Hồ sơ Học viên mới)',
+  'EDU_TEACHER': 'Giảng Viên Chuyên Môn (Lớp học & Giáo trình, Điểm danh chuyên cần, Bảng điểm & Chứng nhận)',
+  'EDU_ACCOUNTANT': 'Kế Toán Học Phí (Doanh thu, Thu học phí & Công nợ, In Biên lai A4/K80)'
+};
+      document.querySelectorAll('[data-roles]').forEach(function(el) {
+        var allowed = String(el.getAttribute('data-roles') || '').split(',').map(function(x){return x.trim();});
+        el.classList.toggle('d-none', allowed.indexOf(r) === -1);
+      });
+      var bn = document.getElementById('eduRoleBanner');
+      if (bn) {
+        bn.classList.remove('d-none');
+        bn.querySelector('.alert').innerHTML = '🛡️ <strong>Không gian làm việc: ' + (fullName || r) + '</strong> — ' + (descMap[r] || 'Quyền hạn tiêu chuẩn');
+      }
+    }
+
+    function applyEduRbac() {
+      var u = ST.currentUser || {}, adm = u.role === 'EDU_ADMIN', mgr = adm || u.role === 'EDU_ADMISSION';
+      document.getElementById('hdrEduUser').textContent = u.fullName || ''; document.getElementById('hdrEduRole').textContent = u.role || '';
+      document.querySelectorAll('.admin-only-el').forEach(function(el) { el.classList.toggle('d-none', !adm); });
+      document.querySelectorAll('.manager-admin-only').forEach(function(el) { el.classList.toggle('d-none', !mgr); });
+      enforceDataRolesRbac_(u.role, u.fullName);
+    }
+    function hydrateEdu(d) {
+      if (!d || !d.success) return;
+      ST.config=d.config||{}; ST.users=d.users||[]; ST.guides=d.guides||[]; ST.courses=d.courses||[]; ST.classes=d.classes||[];
+      ST.leads=d.leads||[]; ST.students=d.students||[]; ST.attendance=d.attendance||[]; ST.grades=d.grades||[]; ST.fees=d.fees||[];
+      document.getElementById('hdrCenterName').textContent = ST.config.CENTER_NAME || 'EDUPRO';
+      document.getElementById('hdrCenterSub').textContent = 'Hotline: ' + (ST.config.HOTLINE||'') + ' • ' + (ST.config.ADDRESS||'');
+      document.getElementById('authSub').textContent = ST.config.CENTER_NAME || '';
+      renderAllEdu();
+    }
+
+    function renderAllEdu() {
+      document.getElementById('kpiStudents').textContent = (ST.students||[]).length;
+      document.getElementById('kpiHotLeads').textContent = (ST.leads||[]).filter(function(l){return l.kanbanStage==='CHO_DONG_HOC_PHI';}).length;
+      document.getElementById('kpiPaidFee').textContent = fmtVnd((ST.fees||[]).reduce(function(s,f){return s+(f.paidAmount||0);},0));
+      document.getElementById('kpiDebtFee').textContent = fmtVnd((ST.fees||[]).reduce(function(s,f){return s+(f.debtAmount||0);},0));
+
+      document.getElementById('courseBody').innerHTML = (ST.courses||[]).map(function(c){
+        var docs=[]; try{docs=JSON.parse(c.docsJson||'[]');}catch(e){}
+        var dh = docs.map(function(x){return '<a href="'+x.url+'" target="_blank" class="badge bg-light text-primary border text-decoration-none">📎 '+x.name+'</a>';}).join(' ') || '-';
+        return '<tr><td class="fw-bold">'+c.courseCode+'</td><td>'+c.courseName+'</td><td>'+c.category+'</td><td class="text-end">'+c.sessions+'</td><td class="text-end fw-bold text-danger">'+fmtVnd(c.tuition)+'</td><td>'+dh+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editCourse(\''+c.courseCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+      document.getElementById('dashClassCards').innerHTML = (ST.classes||[]).map(function(c){
+        return '<div class="col-md-6"><div class="p-2 border rounded bg-light"><strong>'+c.classCode+' - '+c.className+'</strong><div class="small">GV: '+c.teacher+' • '+c.schedule+' • '+c.room+'</div></div></div>';
+      }).join('') || '<div class="small text-muted">Chưa có lớp học.</div>';
+      document.getElementById('classBody').innerHTML = (ST.classes||[]).map(function(c){
+        var docs=[]; try{docs=JSON.parse(c.docsJson||'[]');}catch(e){}
+        var dh = docs.map(function(x){return '<a href="'+x.url+'" target="_blank" class="badge bg-light text-primary border text-decoration-none">📎 '+x.name+'</a>';}).join(' ') || '-';
+        return '<tr><td class="fw-bold">'+c.classCode+'</td><td>'+c.className+'</td><td>'+c.courseCode+'</td><td>'+c.teacher+'</td><td>'+c.schedule+'</td><td>'+c.room+'</td><td>'+dh+'</td><td><span class="badge bg-success">'+c.status+'</span></td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editClass(\''+c.classCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+
+      var stages = ['MOI_DANG_KY','DA_TEST_TRINH_DO','CHO_DONG_HOC_PHI','DA_NHAP_HOC'];
+      stages.forEach(function(st){
+        var sub = (ST.leads||[]).filter(function(l){return (l.kanbanStage||'MOI_DANG_KY')===st;});
+        document.getElementById('ekbCnt'+st).textContent = sub.length;
+        document.getElementById('ekb'+st).innerHTML = sub.map(function(l){
+          return '<div class="p-2 bg-white border rounded shadow-sm" draggable="true" ondragstart="event.dataTransfer.setData(\'text/plain\',\''+l.leadCode+'\')">'
+            +'<strong class="small text-primary">'+l.leadCode+'</strong><div class="fw-bold">'+l.fullName+'</div><div class="small text-muted">📞 '+l.phone+' • '+l.interestCourse+'</div>'
+            +'<div class="small fw-bold text-danger mb-1">'+fmtVnd(l.expectedFee)+'</div>'
+            +'<div class="d-flex gap-1"><button class="btn btn-outline-danger btn-sm py-0 px-1" style="font-size:0.7rem;" onclick="moveEduKb(\''+l.leadCode+'\',\'CHO_DONG_HOC_PHI\')">Chờ phí</button><button class="btn btn-outline-primary btn-sm py-0 px-1" style="font-size:0.7rem;" onclick="editLead(\''+l.leadCode+'\')">Sửa</button></div></div>';
+        }).join('') || '<div class="small text-muted text-center">Trống</div>';
+      });
+      document.getElementById('leadBody').innerHTML = (ST.leads||[]).map(function(l){
+        return '<tr><td>'+l.leadCode+'</td><td>'+l.fullName+'</td><td>'+l.phone+'</td><td>'+l.interestCourse+'</td><td class="text-end">'+fmtVnd(l.expectedFee)+'</td><td><span class="badge bg-dark">'+l.kanbanStage+'</span></td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editLead(\''+l.leadCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+
+      document.getElementById('studentBody').innerHTML = (ST.students||[]).map(function(s){
+        var docs=[]; try{docs=JSON.parse(s.docsJson||'[]');}catch(e){}
+        var dh = docs.map(function(x){return '<a href="'+x.url+'" target="_blank" class="badge bg-light text-primary border text-decoration-none">📎 '+x.name+'</a>';}).join(' ') || '-';
+        return '<tr><td class="fw-bold">'+s.studentCode+'</td><td>'+s.fullName+'</td><td>'+s.phone+'</td><td>'+s.classCode+'</td><td>'+s.enrollDate+'</td><td>'+dh+'</td><td><span class="badge bg-success">'+s.status+'</span></td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editStudent(\''+s.studentCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+      document.getElementById('attBody').innerHTML = (ST.attendance||[]).map(function(a){
+        return '<tr><td>'+a.attCode+'</td><td>'+a.attDate+'</td><td>'+a.classCode+'</td><td>'+a.studentName+'</td><td><span class="badge '+(a.status==='VANG_KHONG_PHEP'?'bg-danger':'bg-success')+'">'+a.status+'</span></td><td>'+a.note+'</td></tr>';
+      }).join('');
+      document.getElementById('gradeBody').innerHTML = (ST.grades||[]).map(function(g){
+        return '<tr><td>'+g.gradeCode+'</td><td class="fw-bold">'+g.studentName+'</td><td>'+g.classCode+'</td><td class="text-end">'+g.entryScore+'</td><td class="text-end">'+g.midScore+'</td><td class="text-end">'+g.finalScore+'</td><td class="text-end fw-bold text-primary">'+g.avgScore+'</td><td><span class="badge bg-info text-dark">'+g.rank+'</span></td><td><button class="btn btn-outline-dark btn-sm py-0" onclick="openEduPrint(\'GRADE\',\''+g.gradeCode+'\')">🖨️</button></td></tr>';
+      }).join('');
+      document.getElementById('feeBody').innerHTML = (ST.fees||[]).map(function(f){
+        if(FEE_INLINE) {
+          return '<tr data-fee-in="'+f.feeCode+'"><td>'+f.feeCode+'</td><td>'+f.payDate+'</td><td>'+f.studentName+'</td><td>'+f.courseCode+'</td><td class="text-end">'+fmtVnd(f.baseFee)+'</td><td><input type="number" class="form-control form-control-sm text-end in-paid" value="'+f.paidAmount+'"></td><td class="text-end text-danger">'+fmtVnd(f.debtAmount)+'</td><td>'+f.status+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editFee(\''+f.feeCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+        }
+        return '<tr><td class="fw-bold">'+f.feeCode+'</td><td>'+f.payDate+'</td><td>'+f.studentName+'</td><td>'+f.courseCode+'</td><td class="text-end">'+fmtVnd(f.baseFee)+'</td><td class="text-end text-success fw-bold">'+fmtVnd(f.paidAmount)+'</td><td class="text-end text-danger fw-bold">'+fmtVnd(f.debtAmount)+'</td><td><span class="badge '+(f.status==='HOAN_TAT'?'bg-success':'bg-warning text-dark')+'">'+f.status+'</span></td><td><button class="btn btn-outline-dark btn-sm py-0 me-1" onclick="openEduPrint(\'FEE\',\''+f.feeCode+'\')">🖨️</button><button class="btn btn-outline-primary btn-sm py-0" onclick="editFee(\''+f.feeCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+
+      var adm = isEduAdm();
+      document.getElementById('eduSetBox').classList.toggle('d-none', !adm);
+      document.getElementById('eduSetLock').classList.toggle('d-none', adm);
+      if (adm) {
+        document.getElementById('cfgCName').value = ST.config.CENTER_NAME||''; document.getElementById('cfgCHot').value = ST.config.HOTLINE||'';
+        document.getElementById('cfgCEmail').value = ST.config.ALERT_EMAIL||''; document.getElementById('cfgCAddr').value = ST.config.ADDRESS||'';
+        document.getElementById('cfgCBank').value = ST.config.BANK_INFO_QR||''; document.getElementById('cfgCAuto').value = ST.config.AUTO_NOTIFY_EMAIL_ZALO||'ON';
+        document.getElementById('eduUserBody').innerHTML = (ST.users||[]).map(function(u){ return '<tr><td>'+u.username+'</td><td>'+u.fullName+'</td><td>'+u.role+'</td><td>'+u.status+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editEduUser(\''+u.username+'\')">✏️</button></td></tr>'; }).join('');
+      }
+      document.getElementById('eduGuideBox').innerHTML = (ST.guides||[]).map(function(g){ return '<div class="col-md-6"><div class="p-2 border rounded bg-light"><strong>'+g.group+'</strong>: '+g.term+'<div class="small">'+g.plainMeaning+'</div></div></div>'; }).join('');
+    }
+
+    function toggleEduCrm(m){ document.getElementById('eduKbBox').classList.toggle('d-none',m==='TB'); document.getElementById('eduTbBox').classList.toggle('d-none',m!=='TB'); }
+    function onEduDrop(ev,st){ ev.preventDefault(); var c=ev.dataTransfer.getData('text/plain'); if(c) moveEduKb(c,st); }
+    function moveEduKb(c,st){ var a=actor(); showLd('Đang chuyển cột...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).updateEduKanbanStage({leadCode:c,newStage:st,actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+    function toggleFeeInline(){ FEE_INLINE=!FEE_INLINE; document.getElementById('btnSaveFeeIn').classList.toggle('d-none',!FEE_INLINE); renderAllEdu(); }
+    function saveFeeInline(){ var items=[]; document.querySelectorAll('#feeBody tr[data-fee-in]').forEach(function(tr){items.push({feeCode:tr.getAttribute('data-fee-in'),paidAmount:tr.querySelector('.in-paid').value});}); var a=actor(); showLd('Đang lưu...'); google.script.run.withSuccessHandler(function(r){FEE_INLINE=false;document.getElementById('btnSaveFeeIn').classList.add('d-none');hideLd();hydrateEdu(r);}).bulkUpdateEduList({listType:'FEE',items:items,actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openEduPrint(t,id){ EDU_PRINT={t:t,id:id}; renderEduPrint(); new bootstrap.Modal(document.getElementById('modalEduPrint')).show(); }
+    function renderEduPrint(){
+      if(!EDU_PRINT) return;
+      var w=document.getElementById('eduPaper').value==='K80'?'80mm':'100%', cfg=ST.config||{}, body='';
+      if(EDU_PRINT.t==='FEE'){
+        var f=(ST.fees||[]).find(function(x){return x.feeCode===EDU_PRINT.id;})||{};
+        body='<h5>BIÊN LAI THU HỌC PHÍ ('+f.feeCode+')</h5><p>Học viên: <strong>'+f.studentName+'</strong> | Khóa: '+f.courseCode+'</p><p>Đã đóng: <strong>'+fmtVnd(f.paidAmount)+'</strong> | Còn nợ: <strong>'+fmtVnd(f.debtAmount)+'</strong></p>';
+      } else {
+        var g=(ST.grades||[]).find(function(x){return x.gradeCode===EDU_PRINT.id;})||{};
+        body='<h5>CHỨNG NHẬN & BẢNG ĐIỂM ('+g.gradeCode+')</h5><p>Học viên: <strong>'+g.studentName+'</strong> | Lớp: '+g.classCode+'</p><p>Điểm TB: <strong>'+g.avgScore+'</strong> | Xếp loại: <strong>'+g.rank+'</strong></p>';
+      }
+      document.getElementById('eduPrintBody').innerHTML='<div style="width:'+w+';margin:auto;border:1px solid #ccc;padding:14px;font-size:12px;"><div class="text-center border-bottom pb-2 mb-2"><strong>'+(cfg.CENTER_NAME||'EDUPRO')+'</strong><div>'+(cfg.ADDRESS||'')+'</div></div>'+body+'<div class="small border-top pt-2">QR: '+(cfg.BANK_INFO_QR||'')+'</div></div>';
+    }
+    function sendEduPrintEmail(){ var a=actor(); showLd('Đang gửi Email...'); google.script.run.withSuccessHandler(function(r){hideLd();alert(r.sent?'Đã gửi!':r.reason);}).sendEduNotificationNow({docType:EDU_PRINT.t,subjectTitle:'Chứng từ '+EDU_PRINT.id,summaryLines:[{label:'Mã',value:EDU_PRINT.id}],recipientEmail:document.getElementById('eduPrintEmail').value,actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openCourseModal(){ COURSE_DOCS=[]; document.getElementById('cCode').value='KH-0'+((ST.courses||[]).length+1); new bootstrap.Modal(document.getElementById('modalCourse')).show(); }
+    function editCourse(c){ var x=(ST.courses||[]).find(function(k){return k.courseCode===c;}); if(!x)return; document.getElementById('cCode').value=x.courseCode; document.getElementById('cName').value=x.courseName; document.getElementById('cCat').value=x.category; document.getElementById('cSess').value=x.sessions; document.getElementById('cFee').value=x.tuition; try{COURSE_DOCS=JSON.parse(x.docsJson||'[]');}catch(e){COURSE_DOCS=[];} document.getElementById('cDocPrev').textContent=COURSE_DOCS.map(function(d){return d.name;}).join(', '); new bootstrap.Modal(document.getElementById('modalCourse')).show(); }
+    function uploadCourseDoc(){ var inp=document.getElementById('cDocFile'); if(!inp.files||!inp.files.length)return; var f=inp.files[0],r=new FileReader(); r.onload=function(ev){ var a=actor(); showLd('Upload...'); google.script.run.withSuccessHandler(function(res){hideLd();COURSE_DOCS.push({name:res.fileName,type:res.fileType,url:res.fileUrl});document.getElementById('cDocPrev').textContent=COURSE_DOCS.map(function(d){return d.name;}).join(', ');}).uploadEduDocument({fileName:f.name,mimeType:f.type,base64Data:ev.target.result.split(',')[1],actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }; r.readAsDataURL(f); }
+    function submitCourse(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalCourse')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).saveEduCourse({courseCode:document.getElementById('cCode').value,courseName:document.getElementById('cName').value,category:document.getElementById('cCat').value,sessions:document.getElementById('cSess').value,tuition:document.getElementById('cFee').value,docsJson:JSON.stringify(COURSE_DOCS),actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openClassModal(){ CLASS_DOCS=[]; document.getElementById('clCode').value='LOP-0'+((ST.classes||[]).length+1); document.getElementById('clDocPrev').textContent=''; new bootstrap.Modal(document.getElementById('modalClass')).show(); }
+    function editClass(c){ var x=(ST.classes||[]).find(function(k){return k.classCode===c;}); if(!x)return; document.getElementById('clCode').value=x.classCode; document.getElementById('clName').value=x.className; document.getElementById('clCourse').value=x.courseCode; document.getElementById('clTeacher').value=x.teacher; document.getElementById('clSched').value=x.schedule; document.getElementById('clRoom').value=x.room; try{CLASS_DOCS=JSON.parse(x.docsJson||'[]');}catch(e){CLASS_DOCS=[];} document.getElementById('clDocPrev').textContent=CLASS_DOCS.map(function(d){return d.name;}).join(', '); new bootstrap.Modal(document.getElementById('modalClass')).show(); }
+    function uploadClassDoc(){ var inp=document.getElementById('clDocFile'); if(!inp.files||!inp.files.length)return; var f=inp.files[0],r=new FileReader(); r.onload=function(ev){ var a=actor(); showLd('Upload...'); google.script.run.withSuccessHandler(function(res){hideLd();CLASS_DOCS.push({name:res.fileName,type:res.fileType,url:res.fileUrl});document.getElementById('clDocPrev').textContent=CLASS_DOCS.map(function(d){return d.name;}).join(', ');}).uploadEduDocument({fileName:f.name,mimeType:f.type,base64Data:ev.target.result.split(',')[1],actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }; r.readAsDataURL(f); }
+    function submitClass(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalClass')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).saveEduClass({classCode:document.getElementById('clCode').value,className:document.getElementById('clName').value,courseCode:document.getElementById('clCourse').value,teacher:document.getElementById('clTeacher').value,schedule:document.getElementById('clSched').value,room:document.getElementById('clRoom').value,docsJson:JSON.stringify(CLASS_DOCS),actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openLeadModal(){ document.getElementById('lCode').value='LD-00'+((ST.leads||[]).length+1); new bootstrap.Modal(document.getElementById('modalLead')).show(); }
+    function editLead(c){ var x=(ST.leads||[]).find(function(k){return k.leadCode===c;}); if(!x)return; document.getElementById('lCode').value=x.leadCode; document.getElementById('lName').value=x.fullName; document.getElementById('lPhone').value=x.phone; document.getElementById('lEmail').value=x.email; document.getElementById('lCourse').value=x.interestCourse; document.getElementById('lFee').value=x.expectedFee; document.getElementById('lStage').value=x.kanbanStage; document.getElementById('lAdv').value=x.advisor; new bootstrap.Modal(document.getElementById('modalLead')).show(); }
+    function submitLead(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalLead')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).saveEduLead({leadCode:document.getElementById('lCode').value,fullName:document.getElementById('lName').value,phone:document.getElementById('lPhone').value,email:document.getElementById('lEmail').value,interestCourse:document.getElementById('lCourse').value,expectedFee:document.getElementById('lFee').value,kanbanStage:document.getElementById('lStage').value,advisor:document.getElementById('lAdv').value,actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openEduImportModal(entity){ PARSED_EDU_EXCEL=[]; if(entity) document.getElementById('eduImportEntity').value=entity; document.getElementById('eduExcelIn').value=''; document.getElementById('eduExPrev').textContent=''; document.getElementById('btnEduExSync').classList.add('d-none'); new bootstrap.Modal(document.getElementById('modalEduImport')).show(); }
+    function downloadEduExcelTemplate(){
+      if(typeof XLSX==='undefined') return alert('Thư viện Excel đang tải...');
+      var ent=document.getElementById('eduImportEntity').value;
+      var templates={
+        STUDENT: [['MA_HV','HO_TEN_HV','SO_DIEN_THOAI','EMAIL','MA_LOP','NGAY_NHAP_HOC','TRANG_THAI','GHI_CHU'],['HV-010','Nguyễn Minh Khang','0909888777','khang@gmail.com','LOP-IELTS-K12','2026-11-18','DANG_HOC','Học viên mới']],
+        COURSE: [['MA_KHOA','TEN_KHOA_HOC','DANH_MUC','SO_BUOI','HOC_PHI_CHUAN','TRANG_THAI'],['KH-TOEIC-700','Luyện Thi TOEIC 700+','NGOAI_NGU',30,7500000,'DANG_TUYEN']],
+        CLASS: [['MA_LOP','TEN_LOP','MA_KHOA','GIANG_VIEN','LICH_HOC','PHONG_ZOOM','SI_SO_TOI_DA','TRANG_THAI'],['LOP-TOEIC-01','TOEIC Tối 3-5-7','KH-TOEIC-700','ThS. Trần Quốc Việt','T3-T5-T7 (19:00)','Phòng 201',18,'DANG_MO']],
+        LEAD: [['MA_LEAD','HO_TEN','SO_DIEN_THOAI','EMAIL','KHOA_QUAN_TAM','HOC_PHI_DU_KIEN','NGUON_KHACH','KANBAN_STAGE','TU_VAN_VIEN','GHI_CHU'],['LD-010','Trần Thanh Thảo','0912333888','thao@gmail.com','KH-IELTS-65',12500000,'Facebook','CHO_DONG_HOC_PHI','Lê Thị Hồng Nhung','Hẹn đóng phí']]
+      };
+      var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(templates[ent]||templates.STUDENT), ent);
+      XLSX.writeFile(wb, 'File_Mau_Import_' + ent + '_GS010.xlsx');
+    }
+    function prevEduExcel(){ var inp=document.getElementById('eduExcelIn'); if(!inp.files||!inp.files.length)return; var rd=new FileReader(); rd.onload=function(ev){ var wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'}); var raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}); PARSED_EDU_EXCEL=[]; for(var i=1;i<raw.length;i++){ if(raw[i].join('').trim()) PARSED_EDU_EXCEL.push(raw[i]); } document.getElementById('eduExCnt').textContent=PARSED_EDU_EXCEL.length; document.getElementById('eduExPrev').textContent='✅ Đã đọc '+PARSED_EDU_EXCEL.length+' dòng hợp lệ.'; document.getElementById('btnEduExSync').classList.toggle('d-none',PARSED_EDU_EXCEL.length===0); }; rd.readAsArrayBuffer(inp.files[0]); }
+    function submitEduExcel(){ var a=actor(), ent=document.getElementById('eduImportEntity').value; bootstrap.Modal.getInstance(document.getElementById('modalEduImport')).hide(); showLd('Đang đồng bộ '+ent+'...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).withFailureHandler(function(e){hideLd();alert(e.message);}).syncEduEntityBatch({entityType:ent,rows:PARSED_EDU_EXCEL,actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+    function submitEduDrive(){ var a=actor(), ent=document.getElementById('eduImportEntity').value; bootstrap.Modal.getInstance(document.getElementById('modalEduImport')).hide(); showLd('Đang đồng bộ Drive...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).withFailureHandler(function(e){hideLd();alert(e.message);}).syncEduEntityDrive({entityType:ent,driveUrl:document.getElementById('eduDriveIn').value,actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openStudentModal(){ STUDENT_DOCS=[]; document.getElementById('sCode').value='HV-00'+((ST.students||[]).length+1); document.getElementById('sDocPrev').textContent=''; new bootstrap.Modal(document.getElementById('modalStudent')).show(); }
+    function editStudent(c){ var x=(ST.students||[]).find(function(k){return k.studentCode===c;}); if(!x)return; document.getElementById('sCode').value=x.studentCode; document.getElementById('sName').value=x.fullName; document.getElementById('sPhone').value=x.phone; document.getElementById('sClass').value=x.classCode; try{STUDENT_DOCS=JSON.parse(x.docsJson||'[]');}catch(e){STUDENT_DOCS=[];} document.getElementById('sDocPrev').textContent=STUDENT_DOCS.map(function(d){return d.name;}).join(', '); new bootstrap.Modal(document.getElementById('modalStudent')).show(); }
+    function uploadStudentDoc(){ var inp=document.getElementById('sDocFile'); if(!inp.files||!inp.files.length)return; var f=inp.files[0],r=new FileReader(); r.onload=function(ev){ var a=actor(); showLd('Upload...'); google.script.run.withSuccessHandler(function(res){hideLd();STUDENT_DOCS.push({name:res.fileName,type:res.fileType,url:res.fileUrl});document.getElementById('sDocPrev').textContent=STUDENT_DOCS.map(function(d){return d.name;}).join(', ');}).uploadEduDocument({fileName:f.name,mimeType:f.type,base64Data:ev.target.result.split(',')[1],actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }; r.readAsDataURL(f); }
+    function submitStudent(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalStudent')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).saveEduStudent({studentCode:document.getElementById('sCode').value,fullName:document.getElementById('sName').value,phone:document.getElementById('sPhone').value,classCode:document.getElementById('sClass').value,docsJson:JSON.stringify(STUDENT_DOCS),actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openAttModal(){ new bootstrap.Modal(document.getElementById('modalAtt')).show(); }
+    function submitAtt(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalAtt')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).saveEduAttendance({classCode:document.getElementById('aClass').value,studentCode:document.getElementById('aStuCode').value,studentName:document.getElementById('aStuName').value,status:document.getElementById('aStatus').value,actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openGradeModal(){ document.getElementById('gCode').value='BD-00'+((ST.grades||[]).length+1); new bootstrap.Modal(document.getElementById('modalGrade')).show(); }
+    function submitGrade(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalGrade')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).saveEduGrade({gradeCode:document.getElementById('gCode').value,studentCode:document.getElementById('gStuCode').value,studentName:document.getElementById('gStuName').value,classCode:document.getElementById('gClass').value,entryScore:document.getElementById('gEntry').value,midScore:document.getElementById('gMid').value,finalScore:document.getElementById('gFinal').value,actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openFeeModal(){ document.getElementById('fCode').value='HP-00'+((ST.fees||[]).length+1); new bootstrap.Modal(document.getElementById('modalFee')).show(); }
+    function editFee(c){ var x=(ST.fees||[]).find(function(k){return k.feeCode===c;}); if(!x)return; document.getElementById('fCode').value=x.feeCode; document.getElementById('fStuCode').value=x.studentCode; document.getElementById('fStuName').value=x.studentName; document.getElementById('fCourse').value=x.courseCode; document.getElementById('fBase').value=x.baseFee; document.getElementById('fDisc').value=x.discount; document.getElementById('fPaid').value=x.paidAmount; new bootstrap.Modal(document.getElementById('modalFee')).show(); }
+    function submitFee(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalFee')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).saveEduFee({feeCode:document.getElementById('fCode').value,studentCode:document.getElementById('fStuCode').value,studentName:document.getElementById('fStuName').value,courseCode:document.getElementById('fCourse').value,baseFee:document.getElementById('fBase').value,discount:document.getElementById('fDisc').value,paidAmount:document.getElementById('fPaid').value,actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+
+    function saveEduSetForm(){ var a=actor(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).saveEduSettings({config:{CENTER_NAME:document.getElementById('cfgCName').value,HOTLINE:document.getElementById('cfgCHot').value,ALERT_EMAIL:document.getElementById('cfgCEmail').value,ADDRESS:document.getElementById('cfgCAddr').value,BANK_INFO_QR:document.getElementById('cfgCBank').value,AUTO_NOTIFY_EMAIL_ZALO:document.getElementById('cfgCAuto').value},actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+    function setupEduDailyEmail(){ var a=actor(); showLd('Cài Trigger...'); google.script.run.withSuccessHandler(function(r){hideLd();alert(r.message);}).installEduDailyEmailTrigger({actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+    function testEduDigestEmail(){ var a=actor(); showLd('Gửi Email...'); google.script.run.withSuccessHandler(function(r){hideLd();alert(r.sent?'Đã gửi tới '+r.recipients.join(', '):r.reason);}).sendDailyEduDigestNow({actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+    function openEduUserModal(){ new bootstrap.Modal(document.getElementById('modalEduUser')).show(); }
+    function editEduUser(u){ var x=(ST.users||[]).find(function(k){return k.username===u;}); if(!x)return; document.getElementById('euUser').value=x.username; document.getElementById('euPass').value=x.password; document.getElementById('euName').value=x.fullName; document.getElementById('euRole').value=x.role; document.getElementById('euStatus').value=x.status; new bootstrap.Modal(document.getElementById('modalEduUser')).show(); }
+    function submitEduUser(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalEduUser')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateEdu(r);}).saveEduUserAccount({username:document.getElementById('euUser').value,password:document.getElementById('euPass').value,fullName:document.getElementById('euName').value,role:document.getElementById('euRole').value,status:document.getElementById('euStatus').value,actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); }
+
+    window.addEventListener('DOMContentLoaded', function() { hydrateEdu(RAW_PAYLOAD); });
+  </script>
+</body>
+</html>
