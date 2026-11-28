@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>GS-009 v4.3 Pro • Quản Trị Sản Xuất & Định Mức BOM</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    :root { --mfg-brand: #9A3412; --mfg-dark: #0F172A; --mfg-bg: #F8FAFC; }
+    body { background: var(--mfg-bg); font-family: 'Segoe UI', system-ui, sans-serif; color: #1E293B; padding-bottom: 70px; }
+    .topbar { background: linear-gradient(135deg, #0F172A 0%, #9A3412 100%); color: #fff; padding: 10px 16px; position: sticky; top: 0; z-index: 1020; }
+    .nav-pills .nav-link { color: #334155; font-weight: 600; font-size: 0.84rem; white-space: nowrap; border-radius: 8px; }
+    .nav-pills .nav-link.active { background: var(--mfg-brand); color: #fff; }
+    .section-card { background: #fff; border-radius: 12px; padding: 14px; border: 1px solid #E2E8F0; box-shadow: 0 1px 3px rgba(15,23,42,0.06); }
+    .kpi-card { background: #fff; border-radius: 12px; padding: 14px; border-left: 4px solid var(--mfg-brand); box-shadow: 0 1px 3px rgba(15,23,42,0.06); }
+    .table-pro th { background: #0F172A; color: #fff; font-size: 0.78rem; white-space: nowrap; }
+    .table-pro td { font-size: 0.82rem; vertical-align: middle; }
+    .auth-gate-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.92); z-index: 2000; display: flex; align-items: center; justify-content: center; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; }
+    .auth-card { background: #fff; border-radius: 14px; max-width: 440px; width: 100%; padding: 22px; }
+    .loading-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.75); z-index: 2100; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; }
+    .mobile-bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #0F172A; z-index: 1030; overflow-x: auto; white-space: nowrap; padding: 6px 8px; }
+    .mobile-bottom-nav button { color: #CBD5E1; background: none; border: none; font-size: 0.72rem; padding: 4px 10px; }
+    .mobile-bottom-nav button.active { color: #FDBA74; font-weight: 700; }
+    @media (max-width: 767px) { .desktop-tabs { display: none !important; } .mobile-bottom-nav { display: flex; } }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div id="loadingOverlay" class="loading-overlay d-none no-print">
+    <div class="spinner-border text-warning mb-2"></div>
+    <div id="loadingText" class="fw-bold small">Đang đồng bộ dữ liệu Nhà Máy...</div>
+  </div>
+
+  <!-- AUTH GATE -->
+  <div id="authGateOverlay" class="auth-gate-overlay no-print">
+    <div class="auth-card shadow-lg">
+      <div class="text-center mb-3">
+        <span class="badge bg-warning text-dark mb-1">GS-009 v4.3 COMMERCIAL PRO</span>
+        <h5 class="fw-bold mb-0">🏭 Quản Trị Sản Xuất & Định Mức BOM</h5>
+        <div class="small text-secondary" id="authFactorySubtitle">Đăng nhập theo phân quyền nhân sự nhà máy</div>
+      </div>
+      <div class="mb-2"><label class="small fw-bold">Tên đăng nhập</label><input type="text" id="loginUsername" class="form-control" value="admin_sx"></div>
+      <div class="mb-3"><label class="small fw-bold">Mật khẩu</label><input type="password" id="loginPassword" class="form-control" value="admin123"></div>
+      <div id="loginErrorBox" class="alert alert-danger py-2 small d-none"></div>
+      <button class="btn btn-dark w-100 fw-bold mb-2" onclick="submitMfgLogin()">🔐 Đăng Nhập Hệ Thống</button>
+      <div class="p-2 bg-light rounded border small">
+        <div class="fw-bold mb-1">Tài khoản Demo 4 Vai Trò (Chạm để điền):</div>
+        <div class="d-flex flex-wrap gap-1">
+          <button class="btn btn-outline-danger btn-sm py-0" onclick="fillDemo('admin_sx','admin123')">Giám đốc (Admin)</button>
+          <button class="btn btn-outline-primary btn-sm py-0" onclick="fillDemo('kehoach_bom','kh123')">Kế hoạch BOM</button>
+          <button class="btn btn-outline-success btn-sm py-0" onclick="fillDemo('quandoc_xuong','qd123')">Quản đốc Xưởng</button>
+          <button class="btn btn-outline-dark btn-sm py-0" onclick="fillDemo('ketoan_kho','kt123')">Kế toán Kho</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOPBAR -->
+  <header class="topbar no-print">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <span class="badge bg-warning text-dark me-1">GS-009 v4.3</span>
+        <strong id="hdrFactoryName">NHÀ MÁY SẢN XUẤT ĐẠI PHÁT PRO</strong>
+        <div class="small opacity-75" id="hdrSubInfo">Hotline: 1900 8899 • KCN Amata, Đồng Nai</div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-outline-light btn-sm fw-bold" onclick="reloadMfgFromSheet()">🔄 Đồng Bộ Sheet</button>
+        <button class="btn btn-danger btn-sm" onclick="logoutMfgUser()"><i class="bi bi-power"></i></button>
+      </div>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top border-secondary small">
+      <div>👤 <strong id="hdrUserInfo">Chưa đăng nhập</strong> <span id="hdrRoleBadge" class="badge bg-info text-dark ms-1"></span></div>
+      <div id="hdrLowStockAlert" class="badge bg-danger d-none">⚠️ Có NVL dưới tồn tối thiểu!</div>
+    </div>
+  </header>
+  <div id="mfgRoleBanner" class="container-fluid pt-2 no-print d-none"><div class="alert alert-primary py-1 px-3 mb-0 small fw-semibold"></div></div>
+
+  <main class="container-fluid py-3 no-print">
+    <!-- DESKTOP NAV -->
+    <ul class="nav nav-pills gap-1 mb-3 overflow-auto flex-nowrap desktop-tabs">
+      <li class="nav-item" data-roles="MFG_ADMIN,MFG_PLANNER,MFG_SUPERVISOR,MFG_ACCOUNTANT"><button class="nav-link active" onclick="switchMfgTab('tabDash', this)">📊 1. Tổng Quan SX</button></li>
+      <li class="nav-item" data-roles="MFG_ADMIN,MFG_PLANNER,MFG_ACCOUNTANT"><button class="nav-link" onclick="switchMfgTab('tabMat', this)">📦 2. Kho NVL & COA</button></li>
+      <li class="nav-item" data-roles="MFG_ADMIN,MFG_PLANNER,MFG_ACCOUNTANT"><button class="nav-link" onclick="switchMfgTab('tabBom', this)">🧩 3. Định Mức BOM & Giá Thành</button></li>
+      <li class="nav-item" data-roles="MFG_ADMIN,MFG_PLANNER"><button class="nav-link" onclick="switchMfgTab('tabCrm', this)">🔥 4. CRM Đơn Hàng Kanban</button></li>
+      <li class="nav-item" data-roles="MFG_ADMIN,MFG_PLANNER,MFG_SUPERVISOR,MFG_ACCOUNTANT"><button class="nav-link" onclick="switchMfgTab('tabOrder', this)">🏭 5. Lệnh SX & Xuất Kho</button></li>
+      <li class="nav-item" data-roles="MFG_ADMIN,MFG_PLANNER,MFG_ACCOUNTANT"><button class="nav-link" onclick="switchMfgTab('tabMrp', this)">📐 6. Hoạch Định MRP</button></li>
+      <li class="nav-item" data-roles="MFG_ADMIN,MFG_SUPERVISOR"><button class="nav-link" onclick="switchMfgTab('tabQc', this)">🛡️ 7. Kiểm Định QC</button></li>
+      <li class="nav-item" data-roles="MFG_ADMIN,MFG_SUPERVISOR"><button class="nav-link" onclick="switchMfgTab('tabOee', this)">⚙️ 8. Máy Móc & OEE</button></li>
+      <li class="nav-item admin-only-el"><button class="nav-link" onclick="switchMfgTab('tabSet', this)">🔐 9. Cấu Hình & Email Tự Động</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchMfgTab('tabGuide', this)">📘 10. Cẩm Nang SX</button></li>
+    </ul>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tabDash" class="mfg-tab">
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="kpi-card"><div class="small text-secondary fw-bold">LỆNH SX ĐANG CHẠY</div><h4 class="fw-bold mb-0 text-primary" id="kpiActiveOrders">0</h4></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi-card"><div class="small text-secondary fw-bold">NVL DƯỚI TỒN TỐI THIỂU</div><h4 class="fw-bold mb-0 text-danger" id="kpiLowStock">0</h4></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi-card manager-admin-only"><div class="small text-secondary fw-bold">GIÁ TRỊ ĐƠN HÀNG CRM</div><h4 class="fw-bold mb-0 text-success" id="kpiCrmValue">0 đ</h4></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi-card manager-admin-only"><div class="small text-secondary fw-bold">TỔNG GIÁ THÀNH LSX</div><h4 class="fw-bold mb-0 text-dark" id="kpiTotalCost">0 đ</h4></div></div>
+      </div>
+      <div class="section-card">
+        <h6 class="fw-bold mb-2">⚠️ Cảnh Báo Nguyên Vật Liệu Cần Nhập Bổ Sung</h6>
+        <div id="dashLowStockList" class="small"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KHO NVL -->
+    <section id="tabMat" class="mfg-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0">📦 Kho Nguyên Vật Liệu & Tài Liệu Kỹ Thuật COA (Sheet <code>KHO_NGUYEN_VAT_LIEU</code>)</h6>
+          <div class="d-flex flex-wrap gap-2">
+            <button id="btnToggleMatInline" class="btn btn-outline-warning text-dark btn-sm fw-bold" onclick="toggleMatInline()">✏️ Sửa Nhanh List NVL</button>
+            <button id="btnSaveMatInline" class="btn btn-success btn-sm fw-bold d-none" onclick="saveMatInlineBulk()">💾 Lưu List NVL</button>
+            <button class="btn btn-primary btn-sm fw-bold manager-admin-only" onclick="openMatModal()">➕ Thêm NVL</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover table-pro mb-0">
+            <thead><tr><th>Mã NVL</th><th>Tên NVL</th><th>Nhóm</th><th>ĐVT</th><th class="text-end">Tồn Kho</th><th class="text-end">Tối Thiểu</th><th class="text-end">Đơn Giá</th><th>Tài Liệu COA (Drive/PDF)</th><th class="text-center">Thao Tác</th></tr></thead>
+            <tbody id="matTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BOM -->
+    <section id="tabBom" class="mfg-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0">🧩 Định Mức Nguyên Vật Liệu BOM & Giá Thành Chuẩn (Sheet <code>DINH_MUC_BOM</code>)</h6>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-dark btn-sm fw-bold" onclick="printMfgDoc('BOM', '')">🖨️ In Bảng BOM</button>
+            <button class="btn btn-primary btn-sm fw-bold manager-admin-only" onclick="openBomModal()">➕ Thêm Dòng BOM</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover table-pro mb-0">
+            <thead><tr><th>Mã BOM</th><th>Thành Phẩm</th><th>NVL Cấu Thành</th><th class="text-end">Định Mức/SP</th><th class="text-end">Hao Hụt</th><th class="text-end">Đơn Giá</th><th class="text-end">Thành Tiền/SP</th><th class="text-center">Thao Tác</th></tr></thead>
+            <tbody id="bomTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CRM KANBAN + EXCEL/DRIVE IMPORT -->
+    <section id="tabCrm" class="mfg-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h6 class="fw-bold mb-0">🔥 CRM Khách Hàng Đặt Gia Công & Kanban (Sheet <code>KHACH_HANG_DAT_HANG</code>)</h6>
+            <div class="small text-secondary">Kéo-thả cột Kanban tự đồng bộ Sheet & gửi Email Giám đốc khi lên Báo giá BOM / Chốt SX</div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <div class="btn-group btn-group-sm">
+              <button id="btnCrmKb" class="btn btn-primary fw-bold" onclick="toggleMfgCrmView('KANBAN')">Kanban</button>
+              <button id="btnCrmTb" class="btn btn-outline-primary fw-bold" onclick="toggleMfgCrmView('TABLE')">Bảng</button>
+            </div>
+            <button class="btn btn-success btn-sm fw-bold" onclick="openMfgImportModal()">📥 Import Excel / Sync Drive</button>
+            <button class="btn btn-danger btn-sm fw-bold" onclick="openMfgCustModal()">➕ Thêm Khách</button>
+          </div>
+        </div>
+        <div id="mfgKanbanBox" class="row g-2">
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onMfgKbDrop(event,'MOI_TIEP_NHAN')"><div class="fw-bold small mb-2">1. MỚI TIẾP NHẬN (<span id="kbCntMOI_TIEP_NHAN">0</span>)</div><div id="kbListMOI_TIEP_NHAN" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onMfgKbDrop(event,'BAO_GIA_BOM')"><div class="fw-bold small text-primary mb-2">2. BÁO GIÁ BOM (<span id="kbCntBAO_GIA_BOM">0</span>)</div><div id="kbListBAO_GIA_BOM" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onMfgKbDrop(event,'CHOT_DON_SX')"><div class="fw-bold small text-danger mb-2">3. CHỐT ĐƠN SX (<span id="kbCntCHOT_DON_SX">0</span>)</div><div id="kbListCHOT_DON_SX" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onMfgKbDrop(event,'DA_GIAO_HANG')"><div class="fw-bold small text-success mb-2">4. ĐÃ GIAO HÀNG (<span id="kbCntDA_GIAO_HANG">0</span>)</div><div id="kbListDA_GIAO_HANG" class="d-flex flex-column gap-2"></div></div></div>
+        </div>
+        <div id="mfgCrmTableBox" class="table-responsive d-none">
+          <table class="table table-bordered table-hover table-pro mb-0">
+            <thead><tr><th>Mã KH</th><th>Khách Hàng</th><th>Liên Hệ</th><th>Sản Phẩm</th><th class="text-end">SL</th><th class="text-end">Giá Trị</th><th>Kanban</th><th class="text-center">In / Sửa</th></tr></thead>
+            <tbody id="mfgCustTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: WORK ORDERS -->
+    <section id="tabOrder" class="mfg-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0">🏭 Lệnh Sản Xuất & Tính Giá Thành Thực Tế (Sheet <code>LENH_SAN_XUAT</code>)</h6>
+          <div class="d-flex flex-wrap gap-2">
+            <button id="btnToggleOrdInline" class="btn btn-outline-warning text-dark btn-sm fw-bold" onclick="toggleOrdInline()">✏️ Sửa Nhanh LSX</button>
+            <button id="btnSaveOrdInline" class="btn btn-success btn-sm fw-bold d-none" onclick="saveOrdInlineBulk()">💾 Lưu List LSX</button>
+            <button class="btn btn-primary btn-sm fw-bold" onclick="openOrderModal()">➕ Lập Lệnh SX</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover table-pro mb-0">
+            <thead><tr><th>Mã LSX</th><th>Khách Hàng</th><th>Thành Phẩm</th><th class="text-end">SL</th><th>Hạn Giao</th><th>Chuyền SX</th><th class="text-end">NVL BOM</th><th class="text-end">NC & SXC</th><th>Trạng Thái</th><th class="text-center">In / Sửa</th></tr></thead>
+            <tbody id="orderTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- TAB 6: MRP AUTO-CALCULATION -->
+    <section id="tabMrp" class="mfg-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h6 class="fw-bold mb-0">📐 Hoạch Định Nhu Cầu Nguyên Vật Liệu (MRP Tự Động Từ Lệnh SX & BOM)</h6>
+            <div class="small text-secondary">Tổng hợp toàn bộ Lệnh SX chưa hoàn thành × Định mức BOM (gồm hao hụt) trừ Tồn kho hiện tại → Ra chính xác số lượng cần mua thêm</div>
+          </div>
+          <button class="btn btn-outline-dark btn-sm fw-bold" onclick="printMfgDoc('MRP','')">🖨️ In Đề Nghị Mua Hàng MRP</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover table-pro mb-0">
+            <thead><tr><th>Mã NVL</th><th>Tên NVL</th><th>ĐVT</th><th class="text-end">Nhu Cầu Theo LSX</th><th class="text-end">Tồn Kho</th><th class="text-end">Thiếu Hụt Cần Mua</th><th class="text-end">Dự Toán Tiền Mua</th></tr></thead>
+            <tbody id="mrpTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: QC QUALITY CONTROL -->
+    <section id="tabQc" class="mfg-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0">🛡️ Kiểm Soát Chất Lượng IQC / PQC / OQC (Sheet <code>KIEM_DINH_CHAT_LUONG_QC</code>)</h6>
+          <button class="btn btn-primary btn-sm fw-bold" onclick="openQcModal()">➕ Lập Phiếu QC</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover table-pro mb-0">
+            <thead><tr><th>Mã QC</th><th>Ngày Kiểm</th><th>Công Đoạn</th><th>Mã LSX</th><th>Sản Phẩm</th><th class="text-end">SL Đạt</th><th class="text-end">SL Lỗi (NG)</th><th>Xử Lý</th><th>Người Kiểm</th></tr></thead>
+            <tbody id="qcTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 8: MACHINES & OEE -->
+    <section id="tabOee" class="mfg-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0">⚙️ Quản Lý Máy Móc, Chuyền SX, Bảo Trì & OEE (Sheet <code>MAY_MOC_BAO_TRI_OEE</code>)</h6>
+          <button class="btn btn-primary btn-sm fw-bold" onclick="openMachineModal()">➕ Thêm / Cập Nhật Máy</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover table-pro mb-0">
+            <thead><tr><th>Mã Máy</th><th>Tên Máy / Thiết Bị</th><th>Tổ / Chuyền</th><th class="text-end">Giờ Chạy</th><th class="text-end">Dừng Máy</th><th class="text-end">OEE (%)</th><th>Lịch Bảo Trì</th><th>Trạng Thái</th><th>Sửa</th></tr></thead>
+            <tbody id="machineTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: SETTINGS (ADMIN ONLY) -->
+    <section id="tabSet" class="mfg-tab d-none">
+      <div id="setLockedBanner" class="alert alert-danger d-none">🔒 Chỉ Giám đốc Nhà máy (MFG_ADMIN) mới được phép truy cập!</div>
+      <div id="setAdminBox" class="row g-3">
+        <div class="col-lg-5">
+          <div class="section-card">
+            <h6 class="fw-bold mb-2">⚙️ Tham Số Nhà Máy (<code>CAU_HINH</code>)</h6>
+            <div class="row g-2">
+              <div class="col-12"><label class="small fw-bold">Tên Nhà Máy</label><input type="text" id="cfgFacName" class="form-control form-control-sm"></div>
+              <div class="col-6"><label class="small fw-bold">Hotline</label><input type="text" id="cfgFacHotline" class="form-control form-control-sm"></div>
+              <div class="col-6"><label class="small fw-bold">Email Giám Đốc</label><input type="email" id="cfgFacEmail" class="form-control form-control-sm"></div>
+              <div class="col-12"><label class="small fw-bold">Địa Chỉ</label><input type="text" id="cfgFacAddr" class="form-control form-control-sm"></div>
+              <div class="col-12"><label class="small fw-bold">TK Ngân Hàng QR</label><input type="text" id="cfgFacBank" class="form-control form-control-sm"></div>
+              <div class="col-6"><label class="small fw-bold">Tự Động Gửi Email/Zalo</label><select id="cfgFacAutoNotify" class="form-select form-select-sm"><option value="ON">ON (Bật tự động)</option><option value="OFF">OFF (Tắt)</option></select></div>
+              <div class="col-6"><label class="small fw-bold">Zalo Webhook URL</label><input type="text" id="cfgFacZalo" class="form-control form-control-sm"></div>
+              <div class="col-12 mt-2"><button class="btn btn-primary btn-sm w-100 fw-bold" onclick="saveMfgSettingsForm()">💾 Lưu Cấu Hình Nhà Máy</button></div>
+              <div class="col-12 mt-2 pt-2 border-top d-flex flex-wrap gap-2">
+                <button class="btn btn-success btn-sm fw-bold flex-fill" onclick="triggerDailyEmailSetup()">⏰ Bật Lịch Gửi Báo Cáo 08:00 Sáng</button>
+                <button class="btn btn-outline-danger btn-sm fw-bold flex-fill" onclick="sendTestDigestEmail()">📨 Gửi Email Báo Cáo Ngay</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="section-card">
+            <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold mb-0">🔐 Tài Khoản Phân Quyền</h6><button class="btn btn-dark btn-sm" onclick="openMfgUserModal()">➕ Thêm User</button></div>
+            <div class="table-responsive"><table class="table table-sm table-bordered"><thead><tr><th>User</th><th>Họ Tên</th><th>Role</th><th>Trạng Thái</th><th>Sửa</th></tr></thead><tbody id="mfgUserTableBody"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: GUIDE -->
+    <section id="tabGuide" class="mfg-tab d-none">
+      <div class="section-card"><h6 class="fw-bold mb-3">📘 Cẩm Nang Nghiệp Vụ Sản Xuất & BOM</h6><div id="mfgGuideBox" class="row g-2"></div></div>
+    </section>
+  </main>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="mobile-bottom-nav no-print">
+    <button class="active" onclick="switchMfgTab('tabDash',this)">📊 Tổng quan</button>
+    <button data-roles="MFG_ADMIN,MFG_PLANNER,MFG_ACCOUNTANT" onclick="switchMfgTab('tabMat',this)">📦 Kho NVL</button>
+    <button data-roles="MFG_ADMIN,MFG_PLANNER,MFG_ACCOUNTANT" onclick="switchMfgTab('tabBom',this)">🧩 BOM</button>
+    <button data-roles="MFG_ADMIN,MFG_PLANNER" onclick="switchMfgTab('tabCrm',this)">🔥 Kanban</button>
+    <button onclick="switchMfgTab('tabOrder',this)">🏭 Lệnh SX</button>
+    <button class="admin-only-el" onclick="switchMfgTab('tabSet',this)">⚙️ Cài đặt</button>
+  </nav>
+
+  <!-- PRINT MODAL (A4 & K80) -->
+  <div class="modal fade" id="modalMfgPrint" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2 no-print">
+      <h6 class="modal-title fw-bold">🖨️ Xem Trước & In Chứng Từ Sản Xuất (A4 / K80)</h6>
+      <div class="d-flex gap-2 ms-auto me-2">
+        <select id="mfgPrintPaper" class="form-select form-select-sm" style="width:120px;" onchange="refreshMfgPrintPaper()"><option value="A4">Khổ A4</option><option value="K80">Khổ K80</option></select>
+        <button class="btn btn-warning btn-sm fw-bold" onclick="window.print()">🖨️ In Ngay</button>
+      </div>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <div class="p-2 mb-2 bg-light border rounded d-flex flex-wrap gap-2 align-items-center no-print">
+        <input type="email" id="mfgPrintEmailTo" class="form-control form-control-sm" style="max-width:260px;" placeholder="Email nhận chứng từ (VD: khach@cty.vn)">
+        <button class="btn btn-primary btn-sm fw-bold" onclick="sendPrintDocEmailNow()">📧 Gửi Email Chứng Từ Ngay</button>
+      </div>
+      <div id="mfgPrintBody"></div>
+    </div>
+  </div></div></div>
+
+  <!-- MATERIAL MODAL -->
+  <div class="modal fade" id="modalMat" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-primary text-white py-2"><h6 class="modal-title fw-bold">📦 Nguyên Vật Liệu & Tài Liệu COA</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã NVL</label><input type="text" id="matCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên NVL</label><input type="text" id="matName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Nhóm</label><input type="text" id="matGroup" class="form-control form-control-sm" value="KIM_LOAI"></div>
+      <div class="col-4"><label class="small fw-bold">ĐVT</label><input type="text" id="matUnit" class="form-control form-control-sm" value="Kg"></div>
+      <div class="col-4"><label class="small fw-bold">Đơn Giá</label><input type="number" id="matCost" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Tồn Kho</label><input type="number" id="matStock" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Tối Thiểu</label><input type="number" id="matMin" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">NCC</label><input type="text" id="matSupplier" class="form-control form-control-sm"></div>
+      <div class="col-12 mt-2 p-2 bg-light border rounded">
+        <label class="small fw-bold">📎 Upload COA / Bản vẽ (Drive/PDF/Excel)</label>
+        <div class="d-flex gap-1"><input type="file" id="matDocFile" class="form-control form-control-sm"><button type="button" class="btn btn-outline-primary btn-sm" onclick="uploadMatDoc()">Upload</button></div>
+        <div id="matDocPreview" class="small mt-1"></div>
+      </div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-primary btn-sm fw-bold" onclick="submitMatForm()">💾 Lưu NVL</button></div>
+  </div></div></div>
+
+  <!-- BOM MODAL -->
+  <div class="modal fade" id="modalBom" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2"><h6 class="modal-title fw-bold">🧩 Khai Báo Định Mức BOM</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã BOM</label><input type="text" id="bomCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Mã TP</label><input type="text" id="bomProdCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Tên Thành Phẩm</label><input type="text" id="bomProdName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Mã NVL</label><input type="text" id="bomMatCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên NVL</label><input type="text" id="bomMatName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Định Mức/SP</label><input type="number" step="0.01" id="bomQty" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Hao Hụt (%)</label><input type="number" step="0.1" id="bomWaste" class="form-control form-control-sm" value="3"></div>
+      <div class="col-4"><label class="small fw-bold">Đơn Giá NVL</label><input type="number" id="bomCost" class="form-control form-control-sm"></div>
+      <div class="col-12"><label class="small fw-bold">Ghi Chú Kỹ Thuật</label><input type="text" id="bomNote" class="form-control form-control-sm"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-dark btn-sm fw-bold" onclick="submitBomForm()">💾 Lưu BOM</button></div>
+  </div></div></div>
+
+  <!-- CUSTOMER MODAL -->
+  <div class="modal fade" id="modalMfgCust" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-danger text-white py-2"><h6 class="modal-title fw-bold">🔥 Khách Hàng Đặt Gia Công</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã KH</label><input type="text" id="mcCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Khách / Doanh Nghiệp</label><input type="text" id="mcName" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">SĐT</label><input type="text" id="mcPhone" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Email</label><input type="email" id="mcEmail" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Sản Phẩm Đặt</label><input type="text" id="mcProd" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Số Lượng</label><input type="number" id="mcQty" class="form-control form-control-sm" value="10"></div>
+      <div class="col-6"><label class="small fw-bold">Giá Trị Dự Kiến</label><input type="number" id="mcValue" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Cột Kanban</label><select id="mcStage" class="form-select form-select-sm"><option value="MOI_TIEP_NHAN">MOI_TIEP_NHAN</option><option value="BAO_GIA_BOM">BAO_GIA_BOM</option><option value="CHOT_DON_SX">CHOT_DON_SX</option><option value="DA_GIAO_HANG">DA_GIAO_HANG</option></select></div>
+      <div class="col-6"><label class="small fw-bold">NV Phụ Trách</label><input type="text" id="mcStaff" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Ghi Chú</label><input type="text" id="mcNote" class="form-control form-control-sm"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-danger btn-sm fw-bold" onclick="submitMfgCustForm()">💾 Lưu Khách Hàng</button></div>
+  </div></div></div>
+
+  <!-- IMPORT EXCEL / DRIVE MODAL -->
+  <div class="modal fade" id="modalMfgImport" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-success text-white py-2"><h6 class="modal-title fw-bold">📥 Import Excel / Đồng Bộ Google Drive Vào CRM</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-md-6"><div class="p-3 border rounded bg-light h-100">
+        <div class="fw-bold text-success mb-2">1. Upload File Excel / CSV (.xlsx, .xls, .csv)</div>
+        <input type="file" id="mfgExcelInput" class="form-control form-control-sm mb-2" accept=".xlsx,.xls,.csv" onchange="previewMfgExcel()">
+        <button type="button" id="btnMfgExcelSync" class="btn btn-success btn-sm fw-bold d-none" onclick="submitMfgExcelSync()">🚀 Đồng Bộ Vào CRM (<span id="mfgExcelCnt">0</span> dòng)</button>
+        <div id="mfgExcelPreview" class="small mt-2"></div>
+      </div></div>
+      <div class="col-md-6"><div class="p-3 border rounded bg-light h-100">
+        <div class="fw-bold text-primary mb-2">2. Đồng Bộ Từ Link Google Sheet / Drive</div>
+        <input type="text" id="mfgDriveUrl" class="form-control form-control-sm mb-2" placeholder="https://docs.google.com/spreadsheets/d/...">
+        <button type="button" class="btn btn-primary btn-sm w-100 fw-bold" onclick="submitMfgDriveSync()">🔄 Quét Drive & Đồng Bộ CRM</button>
+      </div></div>
+    </div>
+  </div></div></div>
+
+  <!-- WORK ORDER MODAL -->
+  <div class="modal fade" id="modalOrder" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-warning text-dark py-2"><h6 class="modal-title fw-bold">🏭 Lệnh Sản Xuất & Giá Thành</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã LSX</label><input type="text" id="ordCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Ngày Lập</label><input type="date" id="ordDate" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Hạn Giao</label><input type="date" id="ordDue" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Mã KH</label><input type="text" id="ordCustCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Khách Hàng</label><input type="text" id="ordCustName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Mã TP</label><input type="text" id="ordProdCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Thành Phẩm</label><input type="text" id="ordProdName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Số Lượng SX</label><input type="number" id="ordQty" class="form-control form-control-sm" value="10"></div>
+      <div class="col-4"><label class="small fw-bold">Chuyền SX</label><input type="text" id="ordLine" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">NC & SXC</label><input type="number" id="ordOverhead" class="form-control form-control-sm" value="0"></div>
+      <div class="col-12"><label class="small fw-bold">Trạng Thái</label><select id="ordStatus" class="form-select form-select-sm"><option value="CHO_SX">CHO_SX</option><option value="DANG_SX">DANG_SX</option><option value="QC_KIEM_DINH">QC_KIEM_DINH</option><option value="HOAN_THANH">HOAN_THANH</option></select></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-warning fw-bold btn-sm" onclick="submitOrderForm()">💾 Lưu Lệnh SX & Tự Tính BOM</button></div>
+  </div></div></div>
+
+  <!-- USER MODAL -->
+
+  <div class="modal fade" id="modalQc" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-info text-dark py-2"><h6 class="modal-title fw-bold">🛡️ Lập Phiếu Kiểm Định QC</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã QC</label><input type="text" id="qcCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Ngày Kiểm</label><input type="date" id="qcDate" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Công Đoạn</label><select id="qcStage" class="form-select form-select-sm"><option value="IQC_DAU_VAO">IQC_DAU_VAO</option><option value="PQC_CHUYEN">PQC_CHUYEN</option><option value="OQC_THANH_PHAM">OQC_THANH_PHAM</option></select></div>
+      <div class="col-4"><label class="small fw-bold">Mã LSX</label><input type="text" id="qcOrdCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Sản Phẩm</label><input type="text" id="qcProdName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">SL Đạt</label><input type="number" id="qcPass" class="form-control form-control-sm" value="10"></div>
+      <div class="col-4"><label class="small fw-bold">SL Lỗi (NG)</label><input type="number" id="qcFail" class="form-control form-control-sm" value="0"></div>
+      <div class="col-4"><label class="small fw-bold">Xử Lý</label><select id="qcAction" class="form-select form-select-sm"><option value="NHAP_KHO">NHAP_KHO</option><option value="TAI_CHE">TAI_CHE</option><option value="HUY_PHE_PHAM">HUY_PHE_PHAM</option></select></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-info btn-sm fw-bold" onclick="submitQcForm()">💾 Lưu Phiếu QC</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalMachine" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-secondary text-white py-2"><h6 class="modal-title fw-bold">⚙️ Máy Móc & Chỉ Số OEE</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Máy</label><input type="text" id="macCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Máy</label><input type="text" id="macName" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Tổ / Chuyền</label><input type="text" id="macLine" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Trạng Thái</label><select id="macStatus" class="form-select form-select-sm"><option value="DANG_CHAY">DANG_CHAY</option><option value="BAO_TRI">BAO_TRI</option><option value="SU_CO">SU_CO</option></select></div>
+      <div class="col-4"><label class="small fw-bold">Giờ Chạy</label><input type="number" id="macRun" class="form-control form-control-sm" value="100"></div>
+      <div class="col-4"><label class="small fw-bold">Dừng Máy (h)</label><input type="number" id="macDown" class="form-control form-control-sm" value="4"></div>
+      <div class="col-4"><label class="small fw-bold">OEE (%)</label><input type="number" step="0.1" id="macOee" class="form-control form-control-sm" value="85"></div>
+      <div class="col-12"><label class="small fw-bold">Ngày Bảo Trì Kế Tiếp</label><input type="date" id="macMaint" class="form-control form-control-sm"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-secondary btn-sm fw-bold" onclick="submitMachineForm()">💾 Lưu Máy & OEE</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalMfgUser" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2"><h6 class="modal-title fw-bold">🔐 Tài Khoản Nhà Máy</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-6"><label class="small fw-bold">Username</label><input type="text" id="uUser" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Mật Khẩu</label><input type="text" id="uPass" class="form-control form-control-sm"></div>
+      <div class="col-12"><label class="small fw-bold">Họ Tên</label><input type="text" id="uName" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Vai Trò</label><select id="uRole" class="form-select form-select-sm"><option value="MFG_ADMIN">MFG_ADMIN</option><option value="MFG_PLANNER">MFG_PLANNER</option><option value="MFG_SUPERVISOR">MFG_SUPERVISOR</option><option value="MFG_ACCOUNTANT">MFG_ACCOUNTANT</option></select></div>
+      <div class="col-6"><label class="small fw-bold">Trạng Thái</label><select id="uStatus" class="form-select form-select-sm"><option value="HOAT_DONG">HOAT_DONG</option><option value="KHOA">KHOA</option></select></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-success btn-sm fw-bold" onclick="submitMfgUserForm()">Lưu Tài Khoản</button></div>
+  </div></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    var ACTIVE_TENANT_ID = <?!= typeof TENANT_ID !== 'undefined' ? JSON.stringify(TENANT_ID) : '""' ?>;
+    var RAW_SERVER_PAYLOAD = <?!= typeof INITIAL_PAYLOAD_JSON !== 'undefined' ? INITIAL_PAYLOAD_JSON : 'null' ?>;
+    var APP_STATE = { currentUser: null, config: {}, materials: [], bomItems: [], customers: [], workOrders: [], qcRecords: [], machines: [], users: [], guides: [] };
+    var MAT_INLINE = false, ORD_INLINE = false, ACTIVE_MAT_DOCS = [], PARSED_MFG_EXCEL = [], LAST_PRINT = null;
+
+    function fmtVnd(n) { return Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ'; }
+    function showLoading(t) { document.getElementById('loadingText').textContent = t || 'Đang xử lý...'; document.getElementById('loadingOverlay').classList.remove('d-none'); }
+    function hideLoading() { document.getElementById('loadingOverlay').classList.add('d-none'); }
+    function getActorMeta() { var u = APP_STATE.currentUser || {}; return { actorUser: u.username || '', actorRole: u.role || '' }; }
+    function isMfgAdmin() { return APP_STATE.currentUser && APP_STATE.currentUser.role === 'MFG_ADMIN'; }
+    function fillDemo(u, p) { document.getElementById('loginUsername').value = u; document.getElementById('loginPassword').value = p; }
+
+    function switchMfgTab(id, btn) {
+      document.querySelectorAll('.mfg-tab').forEach(function(s) { s.classList.add('d-none'); });
+      document.getElementById(id).classList.remove('d-none');
+      document.querySelectorAll('.desktop-tabs .nav-link, .mobile-bottom-nav button').forEach(function(b) { b.classList.remove('active'); });
+      if (btn) btn.classList.add('active');
+    }
+
+    function submitMfgLogin() {
+      var u = document.getElementById('loginUsername').value.trim();
+      var p = document.getElementById('loginPassword').value.trim();
+      showLoading('Đang xác thực tài khoản...');
+      google.script.run.withSuccessHandler(function(res) {
+        hideLoading();
+        if (res && res.success) {
+          APP_STATE.currentUser = res.user;
+          document.getElementById('authGateOverlay').classList.add('d-none');
+          applyMfgRbac();
+          renderAllMfg();
+        } else {
+          var eb = document.getElementById('loginErrorBox');
+          eb.textContent = (res && res.error) || 'Sai thông tin đăng nhập!';
+          eb.classList.remove('d-none');
+        }
+      }).withFailureHandler(function(e) { hideLoading(); alert(e.message); })
+        .verifyMfgLogin({ username: u, password: p, tenantId: ACTIVE_TENANT_ID });
+    }
+
+    function logoutMfgUser() { APP_STATE.currentUser = null; document.getElementById('authGateOverlay').classList.remove('d-none'); }
+    function reloadMfgFromSheet() {
+      showLoading('Đang đồng bộ từ Google Sheets...');
+      google.script.run.withSuccessHandler(function(r) { hideLoading(); hydrateMfg(r); })
+        .withFailureHandler(function(e) { hideLoading(); alert(e.message); })
+        .getManufacturingInitialData(ACTIVE_TENANT_ID);
+    }
+
+    
+    function enforceDataRolesRbac_(role, fullName) {
+      var r = String(role || '').trim();
+      var descMap = {
+  'MFG_ADMIN': 'Toàn quyền Giám Đốc Nhà Máy (10 phân hệ, Cấu hình & Email tự động)',
+  'MFG_PLANNER': 'Kế Hoạch & BOM (Kho NVL, Định mức BOM, CRM Đơn hàng, Lệnh SX, Hoạch định MRP)',
+  'MFG_SUPERVISOR': 'Quản Đốc Phân Xưởng (Chạy Lệnh SX, Kiểm định QC IQC/PQC/OQC, Máy móc & OEE)',
+  'MFG_ACCOUNTANT': 'Kế Toán Kho & Giá Thành (Kho NVL, Giá thành BOM, Chi phí Lệnh SX, Hoạch định MRP)'
+};
+      document.querySelectorAll('[data-roles]').forEach(function(el) {
+        var allowed = String(el.getAttribute('data-roles') || '').split(',').map(function(x){return x.trim();});
+        el.classList.toggle('d-none', allowed.indexOf(r) === -1);
+      });
+      var bn = document.getElementById('mfgRoleBanner');
+      if (bn) {
+        bn.classList.remove('d-none');
+        bn.querySelector('.alert').innerHTML = '🛡️ <strong>Không gian làm việc: ' + (fullName || r) + '</strong> — ' + (descMap[r] || 'Quyền hạn tiêu chuẩn');
+      }
+    }
+
+    function applyMfgRbac() {
+      var u = APP_STATE.currentUser || {};
+      var isAdmin = u.role === 'MFG_ADMIN';
+      var isMgrOrAdmin = isAdmin || u.role === 'MFG_PLANNER';
+      document.getElementById('hdrUserInfo').textContent = u.fullName || u.username || '';
+      document.getElementById('hdrRoleBadge').textContent = u.role || '';
+      document.querySelectorAll('.admin-only-el').forEach(function(el) { el.classList.toggle('d-none', !isAdmin); });
+      document.querySelectorAll('.manager-admin-only').forEach(function(el) { el.classList.toggle('d-none', !isMgrOrAdmin); });
+      enforceDataRolesRbac_(u.role, u.fullName);
+      switchMfgTab('tabDash', document.querySelector('.desktop-tabs .nav-link'));
+    }
+
+    function hydrateMfg(data) {
+      if (!data || !data.success) return;
+      APP_STATE.config = data.config || {};
+      APP_STATE.users = data.users || [];
+      APP_STATE.guides = data.guides || [];
+      APP_STATE.materials = data.materials || [];
+      APP_STATE.bomItems = data.bomItems || [];
+      APP_STATE.customers = data.customers || [];
+      APP_STATE.workOrders = data.workOrders || []; APP_STATE.qcRecords = data.qcRecords || []; APP_STATE.machines = data.machines || [];
+      document.getElementById('hdrFactoryName').textContent = APP_STATE.config.FACTORY_NAME || 'GS-009 NHÀ MÁY PRO';
+      document.getElementById('hdrSubInfo').textContent = 'Hotline: ' + (APP_STATE.config.HOTLINE || '') + ' • ' + (APP_STATE.config.ADDRESS || '');
+      document.getElementById('authFactorySubtitle').textContent = APP_STATE.config.FACTORY_NAME || '';
+      renderAllMfg();
+    }
+
+    function renderAllMfg() {
+      var low = (APP_STATE.materials || []).filter(function(m) { return m.stockQty <= m.minQty; });
+      document.getElementById('kpiActiveOrders').textContent = (APP_STATE.workOrders || []).filter(function(o) { return o.status !== 'HOAN_THANH'; }).length;
+      document.getElementById('kpiLowStock').textContent = low.length;
+      document.getElementById('hdrLowStockAlert').classList.toggle('d-none', low.length === 0);
+      var crmVal = (APP_STATE.customers || []).reduce(function(s, c) { return s + (c.expectedValue || 0); }, 0);
+      var ordCost = (APP_STATE.workOrders || []).reduce(function(s, o) { return s + (o.bomCost || 0) + (o.overheadCost || 0); }, 0);
+      document.getElementById('kpiCrmValue').textContent = fmtVnd(crmVal);
+      document.getElementById('kpiTotalCost').textContent = fmtVnd(ordCost);
+      document.getElementById('dashLowStockList').innerHTML = low.map(function(m) {
+        return '<div class="alert alert-danger py-1 mb-1">⚠️ <strong>' + m.matCode + ' - ' + m.matName + '</strong>: Tồn ' + m.stockQty + ' ' + m.unit + ' (Tối thiểu: ' + m.minQty + ')</div>';
+      }).join('') || '<div class="text-success fw-bold">✅ Toàn bộ NVL đều đạt định mức tồn kho an toàn.</div>';
+
+      renderMatTable();
+      renderBomTable();
+      renderMfgCrm();
+      renderOrdersTable();
+      renderMrpTable();
+      renderQcTable();
+      renderMachinesTable();
+      renderSettingsTab();
+      document.getElementById('mfgGuideBox').innerHTML = (APP_STATE.guides || []).map(function(g) {
+        return '<div class="col-md-6"><div class="p-2 border rounded bg-light"><strong>' + g.group + '</strong>: ' + g.term + '<div class="small">' + g.plainMeaning + '</div><div class="small text-danger fw-bold">' + g.formulaBenchmark + '</div></div></div>';
+      }).join('');
+    }
+
+    function toggleMatInline() {
+      MAT_INLINE = !MAT_INLINE;
+      document.getElementById('btnSaveMatInline').classList.toggle('d-none', !MAT_INLINE);
+      document.getElementById('btnToggleMatInline').textContent = MAT_INLINE ? '❌ Hủy Sửa Nhanh' : '✏️ Sửa Nhanh List NVL';
+      renderMatTable();
+    }
+
+    function renderMatTable() {
+      var adm = isMfgAdmin();
+      document.getElementById('matTableBody').innerHTML = (APP_STATE.materials || []).map(function(m) {
+        var docs = []; try { docs = JSON.parse(m.docsJson || '[]'); } catch (e) {}
+        var docHtml = docs.map(function(d) { return '<a href="' + d.url + '" target="_blank" class="badge bg-light text-primary border text-decoration-none me-1">📎 ' + d.name + '</a>'; }).join('') || '-';
+        if (MAT_INLINE) {
+          return '<tr data-mat-inline="' + m.matCode + '"><td class="fw-bold">' + m.matCode + '</td><td>' + m.matName + '</td><td>' + m.group + '</td><td>' + m.unit + '</td>'
+            + '<td><input type="number" class="form-control form-control-sm text-end in-stock" value="' + m.stockQty + '"></td>'
+            + '<td class="text-end">' + m.minQty + '</td>'
+            + '<td><input type="number" class="form-control form-control-sm text-end in-cost" value="' + m.unitCost + '"></td>'
+            + '<td>' + docHtml + '</td><td class="text-center"><button class="btn btn-outline-primary btn-sm py-0" onclick="editMatRow(\'' + m.matCode + '\')"><i class="bi bi-pencil"></i></button></td></tr>';
+        }
+        return '<tr><td class="fw-bold text-primary">' + m.matCode + '</td><td class="fw-bold">' + m.matName + '</td><td>' + m.group + '</td><td>' + m.unit + '</td>'
+          + '<td class="text-end fw-bold ' + (m.stockQty <= m.minQty ? 'text-danger' : 'text-success') + '">' + m.stockQty + '</td><td class="text-end">' + m.minQty + '</td>'
+          + '<td class="text-end">' + fmtVnd(m.unitCost) + '</td><td>' + docHtml + '</td>'
+          + '<td class="text-center"><button class="btn btn-outline-primary btn-sm py-0 me-1" onclick="editMatRow(\'' + m.matCode + '\')"><i class="bi bi-pencil"></i></button>'
+          + (adm ? '<button class="btn btn-outline-danger btn-sm py-0" onclick="deleteMfgItem(\'MATERIAL\',\'' + m.matCode + '\')"><i class="bi bi-trash"></i></button>' : '') + '</td></tr>';
+      }).join('');
+    }
+
+    function saveMatInlineBulk() {
+      var items = [];
+      document.querySelectorAll('#matTableBody tr[data-mat-inline]').forEach(function(tr) {
+        items.push({ matCode: tr.getAttribute('data-mat-inline'), stockQty: tr.querySelector('.in-stock').value, unitCost: tr.querySelector('.in-cost').value });
+      });
+      var meta = getActorMeta();
+      showLoading('Đang lưu nhanh Kho NVL...');
+      google.script.run.withSuccessHandler(function(r) { MAT_INLINE = false; document.getElementById('btnSaveMatInline').classList.add('d-none'); hideLoading(); hydrateMfg(r); })
+        .withFailureHandler(function(e) { hideLoading(); alert(e.message); })
+        .bulkUpdateMfgList({ listType: 'MATERIAL', items: items, actorUser: meta.actorUser, actorRole: meta.actorRole, tenantId: ACTIVE_TENANT_ID });
+    }
+
+    function renderBomTable() {
+      var adm = isMfgAdmin();
+      document.getElementById('bomTableBody').innerHTML = (APP_STATE.bomItems || []).map(function(b) {
+        return '<tr><td class="fw-bold">' + b.bomCode + '</td><td><strong>' + b.prodCode + '</strong><div class="small">' + b.prodName + '</div></td>'
+          + '<td><strong>' + b.matCode + '</strong> ' + b.matName + '</td><td class="text-end">' + b.qtyPerUnit + '</td><td class="text-end">' + b.wastePct + '%</td>'
+          + '<td class="text-end">' + fmtVnd(b.matCost) + '</td><td class="text-end fw-bold text-danger">' + fmtVnd(b.lineCost) + '</td>'
+          + '<td class="text-center"><button class="btn btn-outline-primary btn-sm py-0 me-1" onclick="editBomRow(\'' + b.bomCode + '\')"><i class="bi bi-pencil"></i></button>'
+          + (adm ? '<button class="btn btn-outline-danger btn-sm py-0" onclick="deleteMfgItem(\'BOM\',\'' + b.bomCode + '\')"><i class="bi bi-trash"></i></button>' : '') + '</td></tr>';
+      }).join('');
+    }
+
+    function toggleMfgCrmView(mode) {
+      document.getElementById('mfgKanbanBox').classList.toggle('d-none', mode === 'TABLE');
+      document.getElementById('mfgCrmTableBox').classList.toggle('d-none', mode !== 'TABLE');
+    }
+    function onMfgKbDrop(ev, stage) {
+      ev.preventDefault();
+      var code = ev.dataTransfer.getData('text/plain');
+      if (code) moveMfgKanban(code, stage);
+    }
+    function moveMfgKanban(code, stage) {
+      var meta = getActorMeta();
+      showLoading('Đang chuyển cột ' + stage + ' & báo Email Quản lý...');
+      google.script.run.withSuccessHandler(function(r) { hideLoading(); hydrateMfg(r); })
+        .withFailureHandler(function(e) { hideLoading(); alert(e.message); })
+        .updateMfgKanbanStage({ custCode: code, newStage: stage, actorUser: meta.actorUser, actorRole: meta.actorRole, tenantId: ACTIVE_TENANT_ID });
+    }
+
+    function renderMfgCrm() {
+      var list = APP_STATE.customers || [], adm = isMfgAdmin();
+      document.getElementById('mfgCustTableBody').innerHTML = list.map(function(c) {
+        return '<tr><td class="fw-bold">' + c.custCode + '</td><td class="fw-bold">' + c.fullName + '</td><td>' + c.phone + '<div class="small">' + c.email + '</div></td>'
+          + '<td>' + c.interestProd + '</td><td class="text-end">' + c.orderQty + '</td><td class="text-end fw-bold text-danger">' + fmtVnd(c.expectedValue) + '</td>'
+          + '<td><span class="badge bg-dark">' + c.kanbanStage + '</span></td>'
+          + '<td class="text-center"><button class="btn btn-outline-dark btn-sm py-0 me-1" onclick="printMfgDoc(\'CUSTOMER\',\'' + c.custCode + '\')"><i class="bi bi-printer"></i></button>'
+          + '<button class="btn btn-outline-primary btn-sm py-0 me-1" onclick="editMfgCustRow(\'' + c.custCode + '\')"><i class="bi bi-pencil"></i></button>'
+          + (adm ? '<button class="btn btn-outline-danger btn-sm py-0" onclick="deleteMfgItem(\'CUSTOMER\',\'' + c.custCode + '\')"><i class="bi bi-trash"></i></button>' : '') + '</td></tr>';
+      }).join('');
+      var stages = ['MOI_TIEP_NHAN', 'BAO_GIA_BOM', 'CHOT_DON_SX', 'DA_GIAO_HANG'];
+      stages.forEach(function(st) {
+        var sub = list.filter(function(c) { return (c.kanbanStage || 'MOI_TIEP_NHAN') === st; });
+        document.getElementById('kbCnt' + st).textContent = sub.length;
+        document.getElementById('kbList' + st).innerHTML = sub.map(function(c) {
+          return '<div class="p-2 bg-white border rounded shadow-sm" draggable="true" ondragstart="event.dataTransfer.setData(\'text/plain\',\'' + c.custCode + '\')">'
+            + '<div class="d-flex justify-content-between"><strong class="small text-primary">' + c.custCode + '</strong><button class="btn btn-outline-dark btn-sm py-0 px-1" onclick="printMfgDoc(\'CUSTOMER\',\'' + c.custCode + '\')">🖨️</button></div>'
+            + '<div class="fw-bold">' + c.fullName + '</div><div class="small text-muted">' + c.interestProd + ' (SL: ' + c.orderQty + ')</div>'
+            + '<div class="small fw-bold text-danger mb-1">' + fmtVnd(c.expectedValue) + '</div>'
+            + '<div class="d-flex flex-wrap gap-1">'
+            + (st !== 'CHOT_DON_SX' ? '<button class="btn btn-outline-danger btn-sm py-0 px-1" style="font-size:0.7rem;" onclick="moveMfgKanban(\'' + c.custCode + '\',\'CHOT_DON_SX\')">🔥 Chốt SX</button>' : '')
+            + '<button class="btn btn-outline-primary btn-sm py-0 px-1" style="font-size:0.7rem;" onclick="editMfgCustRow(\'' + c.custCode + '\')">Sửa</button></div></div>';
+        }).join('') || '<div class="small text-muted text-center">Trống</div>';
+      });
+    }
+
+    function toggleOrdInline() {
+      ORD_INLINE = !ORD_INLINE;
+      document.getElementById('btnSaveOrdInline').classList.toggle('d-none', !ORD_INLINE);
+      document.getElementById('btnToggleOrdInline').textContent = ORD_INLINE ? '❌ Hủy Sửa Nhanh' : '✏️ Sửa Nhanh LSX';
+      renderOrdersTable();
+    }
+
+    function renderOrdersTable() {
+      var adm = isMfgAdmin();
+      document.getElementById('orderTableBody').innerHTML = (APP_STATE.workOrders || []).map(function(o) {
+        if (ORD_INLINE) {
+          return '<tr data-ord-inline="' + o.orderCode + '"><td class="fw-bold">' + o.orderCode + '</td><td>' + o.custName + '</td><td>' + o.prodName + '</td><td class="text-end">' + o.qty + '</td><td>' + o.dueDate + '</td><td>' + o.lineName + '</td><td class="text-end">' + fmtVnd(o.bomCost) + '</td>'
+            + '<td><input type="number" class="form-control form-control-sm text-end in-ovh" value="' + o.overheadCost + '"></td>'
+            + '<td><select class="form-select form-select-sm in-st"><option value="CHO_SX" ' + (o.status === 'CHO_SX' ? 'selected' : '') + '>CHO_SX</option><option value="DANG_SX" ' + (o.status === 'DANG_SX' ? 'selected' : '') + '>DANG_SX</option><option value="QC_KIEM_DINH" ' + (o.status === 'QC_KIEM_DINH' ? 'selected' : '') + '>QC_KIEM_DINH</option><option value="HOAN_THANH" ' + (o.status === 'HOAN_THANH' ? 'selected' : '') + '>HOAN_THANH</option></select></td>'
+            + '<td><button class="btn btn-outline-primary btn-sm py-0" onclick="editOrderRow(\'' + o.orderCode + '\')"><i class="bi bi-pencil"></i></button></td></tr>';
+        }
+        return '<tr><td class="fw-bold text-primary">' + o.orderCode + '</td><td>' + o.custName + '</td><td><strong>' + o.prodCode + '</strong> ' + o.prodName + '</td><td class="text-end fw-bold">' + o.qty + '</td><td>' + o.dueDate + '</td><td>' + o.lineName + '</td>'
+          + '<td class="text-end">' + fmtVnd(o.bomCost) + '</td><td class="text-end">' + fmtVnd(o.overheadCost) + '</td><td><span class="badge bg-dark">' + o.status + '</span></td>'
+          + '<td class="text-center"><button class="btn btn-outline-dark btn-sm py-0 me-1" onclick="printMfgDoc(\'ORDER\',\'' + o.orderCode + '\')"><i class="bi bi-printer"></i></button>'
+          + '<button class="btn btn-outline-success btn-sm py-0 me-1" title="Xuất kho NVL theo BOM" onclick="issueOrderStock(\'' + o.orderCode + '\')">📦</button><button class="btn btn-outline-primary btn-sm py-0 me-1" onclick="editOrderRow(\'' + o.orderCode + '\')"><i class="bi bi-pencil"></i></button>'
+          + (adm ? '<button class="btn btn-outline-danger btn-sm py-0" onclick="deleteMfgItem(\'ORDER\',\'' + o.orderCode + '\')"><i class="bi bi-trash"></i></button>' : '') + '</td></tr>';
+      }).join('');
+    }
+
+    function saveOrdInlineBulk() {
+      var items = [];
+      document.querySelectorAll('#orderTableBody tr[data-ord-inline]').forEach(function(tr) {
+        items.push({ orderCode: tr.getAttribute('data-ord-inline'), overheadCost: tr.querySelector('.in-ovh').value, status: tr.querySelector('.in-st').value });
+      });
+      var meta = getActorMeta();
+      showLoading('Đang lưu nhanh Lệnh Sản Xuất...');
+      google.script.run.withSuccessHandler(function(r) { ORD_INLINE = false; document.getElementById('btnSaveOrdInline').classList.add('d-none'); hideLoading(); hydrateMfg(r); })
+        .withFailureHandler(function(e) { hideLoading(); alert(e.message); })
+        .bulkUpdateMfgList({ listType: 'ORDER', items: items, actorUser: meta.actorUser, actorRole: meta.actorRole, tenantId: ACTIVE_TENANT_ID });
+    }
+
+    function renderSettingsTab() {
+      var adm = isMfgAdmin();
+      document.getElementById('setAdminBox').classList.toggle('d-none', !adm);
+      document.getElementById('setLockedBanner').classList.toggle('d-none', adm);
+      if (!adm) return;
+      var c = APP_STATE.config || {};
+      document.getElementById('cfgFacName').value = c.FACTORY_NAME || '';
+      document.getElementById('cfgFacHotline').value = c.HOTLINE || '';
+      document.getElementById('cfgFacEmail').value = c.ALERT_EMAIL || '';
+      document.getElementById('cfgFacAddr').value = c.ADDRESS || '';
+      document.getElementById('cfgFacBank').value = c.BANK_INFO_QR || '';
+      document.getElementById('cfgFacAutoNotify').value = c.AUTO_NOTIFY_EMAIL_ZALO || 'ON';
+      document.getElementById('cfgFacZalo').value = c.ZALO_WEBHOOK_URL || '';
+      document.getElementById('mfgUserTableBody').innerHTML = (APP_STATE.users || []).map(function(u) {
+        return '<tr><td>' + u.username + '</td><td>' + u.fullName + '</td><td><span class="badge bg-dark">' + u.role + '</span></td><td>' + u.status + '</td>'
+          + '<td><button class="btn btn-outline-primary btn-sm py-0" onclick="editMfgUser(\'' + u.username + '\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+    }
+
+    function printMfgDoc(type, id) { LAST_PRINT = { type: type, id: id }; refreshMfgPrintPaper(); new bootstrap.Modal(document.getElementById('modalMfgPrint')).show(); }
+    function refreshMfgPrintPaper() {
+      if (!LAST_PRINT) return;
+      var cfg = APP_STATE.config || {}, paper = document.getElementById('mfgPrintPaper').value;
+      var w = paper === 'K80' ? '80mm' : '100%';
+      var title = LAST_PRINT.type === 'ORDER' ? 'LỆNH SẢN XUẤT & TÍNH GIÁ THÀNH' : (LAST_PRINT.type === 'BOM' ? 'BẢNG ĐỊNH MỨC BOM CHUẨN' : (LAST_PRINT.type === 'MRP' ? 'ĐỀ NGHỊ MUA HÀNG VẬT TƯ MRP' : 'PHIẾU ĐƠN HÀNG GIA CÔNG'));
+      var body = '';
+      if (LAST_PRINT.type === 'ORDER') {
+        var o = (APP_STATE.workOrders || []).find(function(x) { return x.orderCode === LAST_PRINT.id; }) || {};
+        body = '<p><strong>Mã LSX:</strong> ' + o.orderCode + ' | <strong>Khách:</strong> ' + o.custName + '</p>'
+          + '<p><strong>Thành phẩm:</strong> ' + o.prodName + ' | <strong>SL:</strong> ' + o.qty + ' | <strong>Hạn giao:</strong> ' + o.dueDate + '</p>'
+          + '<p><strong>Chi phí NVL BOM:</strong> ' + fmtVnd(o.bomCost) + ' | <strong>NC & SXC:</strong> ' + fmtVnd(o.overheadCost) + ' | <strong>Tổng Giá Thành:</strong> ' + fmtVnd((o.bomCost||0)+(o.overheadCost||0)) + '</p>';
+      } else if (LAST_PRINT.type === 'CUSTOMER') {
+        var c = (APP_STATE.customers || []).find(function(x) { return x.custCode === LAST_PRINT.id; }) || {};
+        body = '<p><strong>Mã KH:</strong> ' + c.custCode + ' | <strong>Khách hàng:</strong> ' + c.fullName + '</p><p><strong>Sản phẩm:</strong> ' + c.interestProd + ' (SL: ' + c.orderQty + ')</p><p><strong>Giá trị dự kiến:</strong> ' + fmtVnd(c.expectedValue) + '</p>';
+      } else {
+        body = '<table class="table table-bordered table-sm"><tr><th>Mã BOM</th><th>Thành Phẩm</th><th>NVL</th><th>ĐM</th><th>Thành Tiền</th></tr>'
+          + (APP_STATE.bomItems || []).map(function(b) { return '<tr><td>' + b.bomCode + '</td><td>' + b.prodName + '</td><td>' + b.matName + '</td><td>' + b.qtyPerUnit + '</td><td>' + fmtVnd(b.lineCost) + '</td></tr>'; }).join('') + '</table>';
+      }
+      document.getElementById('mfgPrintBody').innerHTML = '<div style="width:' + w + ';margin:auto;border:1px solid #cbd5e1;padding:14px;font-size:12px;">'
+        + '<div class="text-center border-bottom pb-2 mb-2"><strong>' + (cfg.FACTORY_NAME || 'NHÀ MÁY SX') + '</strong><div>' + (cfg.ADDRESS || '') + ' • ' + (cfg.HOTLINE || '') + '</div><h6 class="fw-bold mt-2 mb-0">' + title + '</h6></div>'
+        + body + '<div class="border-top pt-2 mt-2 small"><strong>Thanh toán:</strong> ' + (cfg.BANK_INFO_QR || '') + '</div>'
+        + '<div class="row text-center mt-4"> <div class="col-6"><strong>Người Lập Phiếu</strong><div style="height:40px;"></div></div> <div class="col-6"><strong>Giám Đốc / Quản Đốc</strong><div style="height:40px;"></div></div> </div></div>';
+    }
+
+    // CRUD HANDLERS
+    function openMatModal() { ACTIVE_MAT_DOCS = []; document.getElementById('matCode').value = 'NVL-00' + ((APP_STATE.materials||[]).length+1); document.getElementById('matDocPreview').innerHTML = ''; new bootstrap.Modal(document.getElementById('modalMat')).show(); }
+    function editMatRow(code) {
+      var m = (APP_STATE.materials || []).find(function(x) { return x.matCode === code; }); if (!m) return;
+      document.getElementById('matCode').value = m.matCode; document.getElementById('matName').value = m.matName;
+      document.getElementById('matGroup').value = m.group; document.getElementById('matUnit').value = m.unit;
+      document.getElementById('matCost').value = m.unitCost; document.getElementById('matStock').value = m.stockQty;
+      document.getElementById('matMin').value = m.minQty; document.getElementById('matSupplier').value = m.supplier;
+      try { ACTIVE_MAT_DOCS = JSON.parse(m.docsJson || '[]'); } catch (e) { ACTIVE_MAT_DOCS = []; }
+      document.getElementById('matDocPreview').textContent = ACTIVE_MAT_DOCS.map(function(d){return d.name;}).join(', ');
+      new bootstrap.Modal(document.getElementById('modalMat')).show();
+    }
+    function uploadMatDoc() {
+      var inp = document.getElementById('matDocFile'); if (!inp.files || !inp.files.length) return alert('Chọn file trước!');
+      var f = inp.files[0], r = new FileReader();
+      r.onload = function(ev) {
+        var meta = getActorMeta(); showLoading('Đang upload lên Google Drive...');
+        google.script.run.withSuccessHandler(function(res) { hideLoading(); ACTIVE_MAT_DOCS.push({name:res.fileName,type:res.fileType,url:res.fileUrl}); document.getElementById('matDocPreview').textContent = ACTIVE_MAT_DOCS.map(function(d){return d.name;}).join(', '); })
+          .withFailureHandler(function(e){hideLoading();alert(e.message);})
+          .uploadMfgDocument({fileName:f.name,mimeType:f.type,base64Data:ev.target.result.split(',')[1],actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+      };
+      r.readAsDataURL(f);
+    }
+    function submitMatForm() {
+      var meta = getActorMeta(); bootstrap.Modal.getInstance(document.getElementById('modalMat')).hide(); showLoading('Đang lưu NVL...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .saveMfgMaterial({matCode:document.getElementById('matCode').value,matName:document.getElementById('matName').value,group:document.getElementById('matGroup').value,unit:document.getElementById('matUnit').value,unitCost:document.getElementById('matCost').value,stockQty:document.getElementById('matStock').value,minQty:document.getElementById('matMin').value,supplier:document.getElementById('matSupplier').value,docsJson:JSON.stringify(ACTIVE_MAT_DOCS),actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+
+    function openBomModal() { document.getElementById('bomCode').value = 'BOM-00' + ((APP_STATE.bomItems||[]).length+1); new bootstrap.Modal(document.getElementById('modalBom')).show(); }
+    function editBomRow(code) {
+      var b = (APP_STATE.bomItems||[]).find(function(x){return x.bomCode===code;}); if(!b) return;
+      document.getElementById('bomCode').value=b.bomCode; document.getElementById('bomProdCode').value=b.prodCode; document.getElementById('bomProdName').value=b.prodName;
+      document.getElementById('bomMatCode').value=b.matCode; document.getElementById('bomMatName').value=b.matName; document.getElementById('bomQty').value=b.qtyPerUnit;
+      document.getElementById('bomWaste').value=b.wastePct; document.getElementById('bomCost').value=b.matCost; document.getElementById('bomNote').value=b.note;
+      new bootstrap.Modal(document.getElementById('modalBom')).show();
+    }
+    function submitBomForm() {
+      var meta = getActorMeta(); bootstrap.Modal.getInstance(document.getElementById('modalBom')).hide(); showLoading('Đang lưu BOM...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .saveMfgBomItem({bomCode:document.getElementById('bomCode').value,prodCode:document.getElementById('bomProdCode').value,prodName:document.getElementById('bomProdName').value,matCode:document.getElementById('bomMatCode').value,matName:document.getElementById('bomMatName').value,qtyPerUnit:document.getElementById('bomQty').value,wastePct:document.getElementById('bomWaste').value,matCost:document.getElementById('bomCost').value,note:document.getElementById('bomNote').value,actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+
+    function openMfgCustModal() { document.getElementById('mcCode').value = 'KH-SX-0' + ((APP_STATE.customers||[]).length+1); new bootstrap.Modal(document.getElementById('modalMfgCust')).show(); }
+    function editMfgCustRow(code) {
+      var c = (APP_STATE.customers||[]).find(function(x){return x.custCode===code;}); if(!c) return;
+      document.getElementById('mcCode').value=c.custCode; document.getElementById('mcName').value=c.fullName; document.getElementById('mcPhone').value=c.phone;
+      document.getElementById('mcEmail').value=c.email; document.getElementById('mcProd').value=c.interestProd; document.getElementById('mcQty').value=c.orderQty;
+      document.getElementById('mcValue').value=c.expectedValue; document.getElementById('mcStage').value=c.kanbanStage; document.getElementById('mcStaff').value=c.assignedStaff; document.getElementById('mcNote').value=c.note;
+      new bootstrap.Modal(document.getElementById('modalMfgCust')).show();
+    }
+    function submitMfgCustForm() {
+      var meta = getActorMeta(); bootstrap.Modal.getInstance(document.getElementById('modalMfgCust')).hide(); showLoading('Đang lưu Khách hàng...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .saveMfgCustomer({custCode:document.getElementById('mcCode').value,fullName:document.getElementById('mcName').value,phone:document.getElementById('mcPhone').value,email:document.getElementById('mcEmail').value,interestProd:document.getElementById('mcProd').value,orderQty:document.getElementById('mcQty').value,expectedValue:document.getElementById('mcValue').value,kanbanStage:document.getElementById('mcStage').value,assignedStaff:document.getElementById('mcStaff').value,note:document.getElementById('mcNote').value,actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+
+    function openMfgImportModal() { PARSED_MFG_EXCEL = []; document.getElementById('btnMfgExcelSync').classList.add('d-none'); new bootstrap.Modal(document.getElementById('modalMfgImport')).show(); }
+    function previewMfgExcel() {
+      var inp = document.getElementById('mfgExcelInput'); if(!inp.files||!inp.files.length) return;
+      var rd = new FileReader();
+      rd.onload = function(ev) {
+        var wb = XLSX.read(new Uint8Array(ev.target.result), {type:'array'});
+        var raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''});
+        PARSED_MFG_EXCEL = [];
+        for(var i=1;i<raw.length;i++) {
+          var r = raw[i]; if(!r[1] && !r[2]) continue;
+          PARSED_MFG_EXCEL.push({custCode:r[0],fullName:r[1],phone:String(r[2]||''),email:r[3],interestProd:r[4],expectedValue:r[5],orderQty:r[6],kanbanStage:r[7],assignedStaff:r[8],note:r[9]});
+        }
+        document.getElementById('mfgExcelCnt').textContent = PARSED_MFG_EXCEL.length;
+        document.getElementById('btnMfgExcelSync').classList.toggle('d-none', PARSED_MFG_EXCEL.length===0);
+        document.getElementById('mfgExcelPreview').textContent = 'Đã đọc ' + PARSED_MFG_EXCEL.length + ' khách hàng hợp lệ.';
+      };
+      rd.readAsArrayBuffer(inp.files[0]);
+    }
+    function submitMfgExcelSync() {
+      var meta = getActorMeta(); bootstrap.Modal.getInstance(document.getElementById('modalMfgImport')).hide(); showLoading('Đang đồng bộ Excel...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .syncMfgCustomersBatch({rows:PARSED_MFG_EXCEL,actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+    function submitMfgDriveSync() {
+      var meta = getActorMeta(); bootstrap.Modal.getInstance(document.getElementById('modalMfgImport')).hide(); showLoading('Đang đồng bộ Drive...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .syncMfgCustomersDrive({driveUrl:document.getElementById('mfgDriveUrl').value,actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+
+    function openOrderModal() { document.getElementById('ordCode').value = 'LSX-00' + ((APP_STATE.workOrders||[]).length+1); document.getElementById('ordDate').value = new Date().toISOString().slice(0,10); new bootstrap.Modal(document.getElementById('modalOrder')).show(); }
+    function editOrderRow(code) {
+      var o = (APP_STATE.workOrders||[]).find(function(x){return x.orderCode===code;}); if(!o) return;
+      document.getElementById('ordCode').value=o.orderCode; document.getElementById('ordDate').value=o.orderDate; document.getElementById('ordDue').value=o.dueDate;
+      document.getElementById('ordCustCode').value=o.custCode; document.getElementById('ordCustName').value=o.custName; document.getElementById('ordProdCode').value=o.prodCode;
+      document.getElementById('ordProdName').value=o.prodName; document.getElementById('ordQty').value=o.qty; document.getElementById('ordLine').value=o.lineName;
+      document.getElementById('ordOverhead').value=o.overheadCost; document.getElementById('ordStatus').value=o.status;
+      new bootstrap.Modal(document.getElementById('modalOrder')).show();
+    }
+    function submitOrderForm() {
+      var meta = getActorMeta(); bootstrap.Modal.getInstance(document.getElementById('modalOrder')).hide(); showLoading('Đang lưu Lệnh SX...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .saveMfgWorkOrder({orderCode:document.getElementById('ordCode').value,orderDate:document.getElementById('ordDate').value,dueDate:document.getElementById('ordDue').value,custCode:document.getElementById('ordCustCode').value,custName:document.getElementById('ordCustName').value,prodCode:document.getElementById('ordProdCode').value,prodName:document.getElementById('ordProdName').value,qty:document.getElementById('ordQty').value,lineName:document.getElementById('ordLine').value,overheadCost:document.getElementById('ordOverhead').value,status:document.getElementById('ordStatus').value,actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+
+    function saveMfgSettingsForm() {
+      var meta = getActorMeta(); showLoading('Đang lưu cấu hình...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .saveMfgSettings({config:{FACTORY_NAME:document.getElementById('cfgFacName').value,HOTLINE:document.getElementById('cfgFacHotline').value,ALERT_EMAIL:document.getElementById('cfgFacEmail').value,ADDRESS:document.getElementById('cfgFacAddr').value,BANK_INFO_QR:document.getElementById('cfgFacBank').value,AUTO_NOTIFY_EMAIL_ZALO:document.getElementById('cfgFacAutoNotify').value,ZALO_WEBHOOK_URL:document.getElementById('cfgFacZalo').value},actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+    function openMfgUserModal() { new bootstrap.Modal(document.getElementById('modalMfgUser')).show(); }
+    function editMfgUser(u) { var x=(APP_STATE.users||[]).find(function(k){return k.username===u;}); if(!x) return; document.getElementById('uUser').value=x.username; document.getElementById('uPass').value=x.password; document.getElementById('uName').value=x.fullName; document.getElementById('uRole').value=x.role; document.getElementById('uStatus').value=x.status; new bootstrap.Modal(document.getElementById('modalMfgUser')).show(); }
+    function submitMfgUserForm() {
+      var meta = getActorMeta(); bootstrap.Modal.getInstance(document.getElementById('modalMfgUser')).hide(); showLoading('Đang lưu tài khoản...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .saveMfgUserAccount({username:document.getElementById('uUser').value,password:document.getElementById('uPass').value,fullName:document.getElementById('uName').value,role:document.getElementById('uRole').value,status:document.getElementById('uStatus').value,actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+    function deleteMfgItem(type, id) {
+      if(!confirm('Xác nhận xóa ' + id + '?')) return;
+      var meta = getActorMeta(); showLoading('Đang xóa...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .deleteMfgRecord({recordType:type,recordId:id,actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+
+    function computeMrpRows() {
+      var needMap = {};
+      (APP_STATE.workOrders || []).filter(function(o) { return o.status !== 'HOAN_THANH'; }).forEach(function(o) {
+        (APP_STATE.bomItems || []).filter(function(b) { return b.prodCode === o.prodCode; }).forEach(function(b) {
+          var req = (b.qtyPerUnit || 0) * (1 + (b.wastePct || 0) / 100) * (o.qty || 0);
+          needMap[b.matCode] = (needMap[b.matCode] || 0) + req;
+        });
+      });
+      return (APP_STATE.materials || []).map(function(m) {
+        var req = Math.round((needMap[m.matCode] || 0) * 100) / 100;
+        var shortQty = Math.max(0, Math.round((req - (m.stockQty || 0)) * 100) / 100);
+        return { matCode: m.matCode, matName: m.matName, unit: m.unit, reqQty: req, stockQty: m.stockQty, shortQty: shortQty, estBuyCost: Math.round(shortQty * (m.unitCost || 0)) };
+      });
+    }
+    function renderMrpTable() {
+      document.getElementById('mrpTableBody').innerHTML = computeMrpRows().map(function(r) {
+        return '<tr><td class="fw-bold">' + r.matCode + '</td><td>' + r.matName + '</td><td>' + r.unit + '</td>'
+          + '<td class="text-end fw-bold">' + r.reqQty + '</td><td class="text-end">' + r.stockQty + '</td>'
+          + '<td class="text-end fw-bold ' + (r.shortQty > 0 ? 'text-danger' : 'text-success') + '">' + (r.shortQty > 0 ? r.shortQty : 'Đủ hàng') + '</td>'
+          + '<td class="text-end">' + fmtVnd(r.estBuyCost) + '</td></tr>';
+      }).join('');
+    }
+    function renderQcTable() {
+      document.getElementById('qcTableBody').innerHTML = (APP_STATE.qcRecords || []).map(function(q) {
+        return '<tr><td class="fw-bold">' + q.qcCode + '</td><td>' + q.inspectDate + '</td><td><span class="badge bg-info text-dark">' + q.stage + '</span></td>'
+          + '<td>' + q.orderCode + '</td><td>' + q.prodName + '</td><td class="text-end text-success fw-bold">' + q.passQty + '</td>'
+          + '<td class="text-end text-danger fw-bold">' + q.failQty + '</td><td>' + q.action + '</td><td>' + q.inspector + '</td></tr>';
+      }).join('');
+    }
+    function renderMachinesTable() {
+      document.getElementById('machineTableBody').innerHTML = (APP_STATE.machines || []).map(function(m) {
+        return '<tr><td class="fw-bold">' + m.machineCode + '</td><td class="fw-bold">' + m.machineName + '</td><td>' + m.lineName + '</td>'
+          + '<td class="text-end">' + m.runHours + '</td><td class="text-end">' + m.downtimeHours + '</td>'
+          + '<td class="text-end fw-bold ' + (m.oeePct < 75 ? 'text-danger' : 'text-success') + '">' + m.oeePct + '%</td>'
+          + '<td>' + m.nextMaintDate + '</td><td><span class="badge ' + (m.status === 'DANG_CHAY' ? 'bg-success' : 'bg-danger') + '">' + m.status + '</span></td>'
+          + '<td><button class="btn btn-outline-primary btn-sm py-0" onclick="editMachineRow(\'' + m.machineCode + '\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+    }
+    function issueOrderStock(orderCode) {
+      if (!confirm('Xuất kho NVL tự động theo định mức BOM cho Lệnh SX ' + orderCode + '?')) return;
+      var meta = getActorMeta(); showLoading('Đang trừ tồn kho NVL theo BOM...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);alert('Đã xuất kho NVL cho ' + orderCode + '!');}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .issueMaterialsForWorkOrder({orderCode:orderCode,actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+    function openQcModal() { document.getElementById('qcCode').value='QC-00'+((APP_STATE.qcRecords||[]).length+1); document.getElementById('qcDate').value=new Date().toISOString().slice(0,10); new bootstrap.Modal(document.getElementById('modalQc')).show(); }
+    function submitQcForm() {
+      var meta = getActorMeta(); bootstrap.Modal.getInstance(document.getElementById('modalQc')).hide(); showLoading('Đang lưu Phiếu QC...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .saveMfgQcRecord({qcCode:document.getElementById('qcCode').value,inspectDate:document.getElementById('qcDate').value,stage:document.getElementById('qcStage').value,orderCode:document.getElementById('qcOrdCode').value,prodName:document.getElementById('qcProdName').value,passQty:document.getElementById('qcPass').value,failQty:document.getElementById('qcFail').value,action:document.getElementById('qcAction').value,actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+    function openMachineModal() { document.getElementById('macCode').value='M-00'+((APP_STATE.machines||[]).length+1); new bootstrap.Modal(document.getElementById('modalMachine')).show(); }
+    function editMachineRow(code) {
+      var m = (APP_STATE.machines||[]).find(function(x){return x.machineCode===code;}); if(!m) return;
+      document.getElementById('macCode').value=m.machineCode; document.getElementById('macName').value=m.machineName; document.getElementById('macLine').value=m.lineName;
+      document.getElementById('macStatus').value=m.status; document.getElementById('macRun').value=m.runHours; document.getElementById('macDown').value=m.downtimeHours;
+      document.getElementById('macOee').value=m.oeePct; document.getElementById('macMaint').value=m.nextMaintDate;
+      new bootstrap.Modal(document.getElementById('modalMachine')).show();
+    }
+    function submitMachineForm() {
+      var meta = getActorMeta(); bootstrap.Modal.getInstance(document.getElementById('modalMachine')).hide(); showLoading('Đang lưu Máy & OEE...');
+      google.script.run.withSuccessHandler(function(r){hideLoading();hydrateMfg(r);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .saveMfgMachine({machineCode:document.getElementById('macCode').value,machineName:document.getElementById('macName').value,lineName:document.getElementById('macLine').value,status:document.getElementById('macStatus').value,runHours:document.getElementById('macRun').value,downtimeHours:document.getElementById('macDown').value,oeePct:document.getElementById('macOee').value,nextMaintDate:document.getElementById('macMaint').value,actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+    function triggerDailyEmailSetup() {
+      var meta = getActorMeta(); showLoading('Đang cài đặt Trigger gửi Email 08:00 sáng...');
+      google.script.run.withSuccessHandler(function(res){hideLoading();alert(res.message||'Đã bật!');}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .installMfgDailyEmailTrigger({actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+    function sendTestDigestEmail() {
+      var meta = getActorMeta(); showLoading('Đang gửi Email Báo Cáo Sản Xuất tới Giám đốc...');
+      google.script.run.withSuccessHandler(function(res){hideLoading();alert(res.sent ? 'Đã gửi Email báo cáo tới: ' + res.recipients.join(', ') : 'Chưa gửi được: ' + res.reason);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .sendDailyMfgDigestEmailNow({actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+    function sendPrintDocEmailNow() {
+      var meta = getActorMeta();
+      var toEmail = document.getElementById('mfgPrintEmailTo').value.trim();
+      showLoading('Đang gửi Email chứng từ...');
+      google.script.run.withSuccessHandler(function(res){hideLoading();alert(res.sent ? 'Đã gửi Email thành công!' : 'Lỗi: ' + res.reason);}).withFailureHandler(function(e){hideLoading();alert(e.message);})
+        .sendMfgNotificationNow({docType:(LAST_PRINT&&LAST_PRINT.type)||'MFG_DOC',subjectTitle:'Chứng từ Sản Xuất: ' + ((LAST_PRINT&&LAST_PRINT.id)||''),summaryLines:[{label:'Mã Chứng Từ',value:(LAST_PRINT&&LAST_PRINT.id)||'Bảng Tổng Hợp'}],recipientEmail:toEmail,actorUser:meta.actorUser,actorRole:meta.actorRole,tenantId:ACTIVE_TENANT_ID});
+    }
+
+    window.addEventListener('DOMContentLoaded', function() { hydrateMfg(RAW_SERVER_PAYLOAD); });
+  </script>
+</body>
+</html>

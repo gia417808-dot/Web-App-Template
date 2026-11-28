@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>GS-013 v4.3 Pro • Pet Shop & Phòng Khám Thú Y</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    :root { --pet-brand: #0F766E; --pet-dark: #0F172A; --pet-bg: #F8FAFC; }
+    body { background: var(--pet-bg); font-family: 'Segoe UI', system-ui, sans-serif; color: #1E293B; padding-bottom: 70px; }
+    .topbar { background: linear-gradient(135deg, #0F172A 0%, #0F766E 100%); color: #fff; padding: 10px 16px; position: sticky; top: 0; z-index: 1020; }
+    .nav-pills .nav-link { color: #334155; font-weight: 600; font-size: 0.84rem; white-space: nowrap; border-radius: 8px; }
+    .nav-pills .nav-link.active { background: var(--pet-brand); color: #fff; }
+    .section-card { background: #fff; border-radius: 12px; padding: 14px; border: 1px solid #E2E8F0; box-shadow: 0 1px 3px rgba(15,23,42,0.06); }
+    .kpi-card { background: #fff; border-radius: 12px; padding: 14px; border-left: 4px solid var(--pet-brand); box-shadow: 0 1px 3px rgba(15,23,42,0.06); }
+    .table-pro th { background: #0F172A; color: #fff; font-size: 0.78rem; white-space: nowrap; }
+    .table-pro td { font-size: 0.82rem; vertical-align: middle; }
+    .auth-gate-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.92); z-index: 2000; display: flex; align-items: center; justify-content: center; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; }
+    .auth-card { background: #fff; border-radius: 14px; max-width: 440px; width: 100%; padding: 22px; }
+    .loading-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.75); z-index: 2100; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; }
+    .mobile-bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #0F172A; z-index: 1030; overflow-x: auto; white-space: nowrap; padding: 6px 8px; }
+    .mobile-bottom-nav button { color: #CBD5E1; background: none; border: none; font-size: 0.72rem; padding: 4px 10px; }
+    .mobile-bottom-nav button.active { color: #5EEAD4; font-weight: 700; }
+    @media (max-width: 767px) { .desktop-tabs { display: none !important; } .mobile-bottom-nav { display: flex; } }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div id="loadingOverlay" class="loading-overlay d-none no-print"><div class="spinner-border text-light mb-2"></div><div id="loadingText" class="fw-bold small">Đang đồng bộ...</div></div>
+
+  <!-- AUTH GATE -->
+  <div id="authGateOverlay" class="auth-gate-overlay no-print">
+    <div class="auth-card shadow-lg">
+      <div class="text-center mb-3">
+        <span class="badge bg-success mb-1">GS-013 v4.3 COMMERCIAL PRO</span>
+        <h5 class="fw-bold mb-0">🐾 Pet Shop & Phòng Khám Thú Y</h5>
+        <div class="small text-secondary" id="authSub">Đăng nhập theo phân quyền nhân sự</div>
+      </div>
+      <div class="mb-2"><label class="small fw-bold">Tên đăng nhập</label><input type="text" id="loginU" class="form-control" value="admin_pet"></div>
+      <div class="mb-3"><label class="small fw-bold">Mật khẩu</label><input type="password" id="loginP" class="form-control" value="admin123"></div>
+      <div id="loginErr" class="alert alert-danger py-2 small d-none"></div>
+      <button class="btn btn-success w-100 fw-bold mb-2" onclick="submitPetLogin()">🔐 Đăng Nhập</button>
+      <div class="p-2 bg-light rounded border small">
+        <div class="fw-bold mb-1">Demo 4 Vai Trò:</div>
+        <div class="d-flex flex-wrap gap-1">
+          <button class="btn btn-outline-danger btn-sm py-0" onclick="fillPetDemo('admin_pet','admin123')">Giám đốc</button>
+          <button class="btn btn-outline-primary btn-sm py-0" onclick="fillPetDemo('bacsi_vet','bs123')">Bác sĩ Thú y</button>
+          <button class="btn btn-outline-success btn-sm py-0" onclick="fillPetDemo('letan_spa','lt123')">Lễ tân & Spa</button>
+          <button class="btn btn-outline-dark btn-sm py-0" onclick="fillPetDemo('ketoan_pet','kt123')">Kế toán Kho/Nợ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="topbar no-print">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div><span class="badge bg-warning text-dark me-1">GS-013 v4.3</span><strong id="hdrClinicName">PAW CARE PRO</strong><div class="small opacity-75" id="hdrClinicSub"></div></div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-light btn-sm fw-bold" onclick="reloadPet()">🔄 Đồng Bộ Sheet</button>
+        <button class="btn btn-danger btn-sm" onclick="logoutPet()"><i class="bi bi-power"></i></button>
+      </div>
+    </div>
+    <div class="d-flex justify-content-between mt-2 pt-2 border-top border-secondary small">
+      <div>👤 <strong id="hdrPetUser">-</strong> <span id="hdrPetRole" class="badge bg-info text-dark ms-1"></span></div>
+    </div>
+  </header>
+
+  <main class="container-fluid py-3 no-print">
+    <ul class="nav nav-pills gap-1 mb-3 overflow-auto flex-nowrap desktop-tabs">
+      <li class="nav-item"><button class="nav-link active" onclick="switchPetTab('tDash',this)">📊 1. Tổng Quan</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchPetTab('tKanban',this)">🔥 2. Kanban Khám, Spa & Lưu Trú</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchPetTab('tPet',this)">🐶 3. Hồ Sơ Thú Cưng & Chủ Nuôi</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchPetTab('tVet',this)">🩺 4. Bệnh Án & Tiêm Phòng Bác Sĩ</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchPetTab('tProd',this)">🛒 5. Kho Hàng Hóa & Thuốc</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchPetTab('tBill',this)">💰 6. Kế Toán Hóa Đơn & Công Nợ</button></li>
+      <li class="nav-item admin-only-el"><button class="nav-link" onclick="switchPetTab('tSet',this)">🔐 7. Cấu Hình & Email</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchPetTab('tGuide',this)">📘 8. Cẩm Nang</button></li>
+    </ul>
+
+    <!-- TAB 1 -->
+    <section id="tDash" class="pet-tab">
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="kpi-card"><div class="small text-secondary fw-bold">LỊCH KHÁM / SPA HÔM NAY</div><h4 class="fw-bold mb-0 text-primary" id="kpiBooks">0</h4></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi-card"><div class="small text-secondary fw-bold">HÀNG / VẮC-XIN TỒN THẤP</div><h4 class="fw-bold mb-0 text-danger" id="kpiLowProd">0</h4></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi-card manager-admin-only"><div class="small text-secondary fw-bold">TỔNG DOANH THU ĐÃ THU</div><h4 class="fw-bold mb-0 text-success" id="kpiPaidAmt">0 đ</h4></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi-card manager-admin-only"><div class="small text-secondary fw-bold">TỔNG CÔNG NỢ CHƯA THU</div><h4 class="fw-bold mb-0 text-warning" id="kpiDebtAmt">0 đ</h4></div></div>
+      </div>
+      <div class="section-card"><h6 class="fw-bold mb-2">💉 Lịch Tái Khám & Tiêm Phòng Sắp Tới</h6><div id="dashVetList" class="row g-2"></div></div>
+    </section>
+
+    <!-- TAB 2: KANBAN -->
+    <section id="tKanban" class="pet-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0">🔥 Kanban Điều Phối Bác Sĩ, Spa & Chuồng Lưu Trú</h6>
+          <button class="btn btn-danger btn-sm fw-bold" onclick="openBookModal()">➕ Đặt Lịch Mới</button>
+        </div>
+        <div class="row g-2">
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onPetDrop(event,'DAT_LICH')"><div class="fw-bold small mb-2">1. ĐẶT LỊCH (<span id="pkCntDAT_LICH">0</span>)</div><div id="pkDAT_LICH" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onPetDrop(event,'DANG_KHAM_SPA')"><div class="fw-bold small text-primary mb-2">2. ĐANG KHÁM / SPA (<span id="pkCntDANG_KHAM_SPA">0</span>)</div><div id="pkDANG_KHAM_SPA" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onPetDrop(event,'CHO_LUU_TRU')"><div class="fw-bold small text-danger mb-2">3. LƯU TRÚ CHUỒNG (<span id="pkCntCHO_LUU_TRU">0</span>)</div><div id="pkCHO_LUU_TRU" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onPetDrop(event,'HOAN_THANH_TRA_BE')"><div class="fw-bold small text-success mb-2">4. TRẢ BÉ (<span id="pkCntHOAN_THANH_TRA_BE">0</span>)</div><div id="pkHOAN_THANH_TRA_BE" class="d-flex flex-column gap-2"></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PETS & OWNERS -->
+    <section id="tPet" class="pet-tab d-none">
+      <div class="section-card mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+          <h6 class="fw-bold mb-0">🐶 Hồ Sơ Thú Cưng & Sổ Tiêm Drive</h6>
+          <div class="d-flex gap-2">
+            <button class="btn btn-success btn-sm fw-bold" onclick="openPetImport('PET')">📥 Import Excel / Mẫu</button>
+            <button class="btn btn-primary btn-sm fw-bold" onclick="openPetModal()">➕ Thêm Thú Cưng</button>
+          </div>
+        </div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã Bé</th><th>Tên Bé</th><th>Loài/Giống</th><th class="text-end">Kg</th><th>Chủ Nuôi</th><th>Dị Ứng / Bệnh Lý</th><th>BS Phụ Trách</th><th>Sổ Tiêm Drive</th><th>Sửa</th></tr></thead><tbody id="petBody"></tbody></table></div>
+      </div>
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+          <h6 class="fw-bold mb-0">👤 Danh Sách Chủ Nuôi & Công Nợ Khách</h6>
+          <div class="d-flex gap-2">
+            <button class="btn btn-success btn-sm fw-bold" onclick="openPetImport('OWNER')">📥 Import Excel / Mẫu</button>
+            <button class="btn btn-dark btn-sm fw-bold" onclick="openOwnerModal()">➕ Thêm Chủ Nuôi</button>
+          </div>
+        </div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã</th><th>Chủ Nuôi</th><th>SĐT</th><th>Hạng Thẻ</th><th class="text-end">Tổng Chi</th><th class="text-end">Công Nợ</th><th>Sửa</th></tr></thead><tbody id="ownerBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: VET MEDICAL -->
+    <section id="tVet" class="pet-tab d-none">
+      <div class="section-card">
+        <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold mb-0">🩺 Bệnh Án, Đơn Thuốc & Tiêm Phòng Bác Sĩ</h6><button class="btn btn-primary btn-sm fw-bold" onclick="openMedModal()">➕ Lập Bệnh Án</button></div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã BA</th><th>Ngày</th><th>Bé</th><th>Chẩn Đoán / Vắc-xin</th><th>Đơn Thuốc</th><th>Bác Sĩ</th><th>Hẹn Tái Khám</th><th>In / Sửa</th></tr></thead><tbody id="medBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PRODUCTS + INLINE -->
+    <section id="tProd" class="pet-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+          <h6 class="fw-bold mb-0">🛒 Kho Hàng Hóa Pet Shop, Thuốc & Vắc-xin</h6>
+          <div class="d-flex gap-2">
+            <button class="btn btn-success btn-sm fw-bold" onclick="openPetImport('PRODUCT')">📥 Import Excel / Mẫu</button>
+            <button id="btnTgPrIn" class="btn btn-outline-warning text-dark btn-sm fw-bold" onclick="togglePrIn()">✏️ Sửa Nhanh List</button>
+            <button id="btnSvPrIn" class="btn btn-success btn-sm fw-bold d-none" onclick="savePrIn()">💾 Lưu List</button>
+            <button class="btn btn-primary btn-sm fw-bold" onclick="openProdModal()">➕ Thêm Hàng</button>
+          </div>
+        </div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã</th><th>Tên Hàng / Thuốc</th><th>Nhóm</th><th>ĐVT</th><th class="text-end">Tồn</th><th class="text-end">Tối Thiểu</th><th class="text-end">Giá Bán</th><th>HSD</th><th>Sửa</th></tr></thead><tbody id="prodBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: BILLING & AR/AP + INLINE -->
+    <section id="tBill" class="pet-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+          <h6 class="fw-bold mb-0">💰 Kế Toán Hóa Đơn, Thu Chi & Công Nợ</h6>
+          <div class="d-flex gap-2">
+            <button id="btnTgBlIn" class="btn btn-outline-warning text-dark btn-sm fw-bold" onclick="toggleBlIn()">✏️ Sửa Nhanh Công Nợ</button>
+            <button id="btnSvBlIn" class="btn btn-success btn-sm fw-bold d-none" onclick="saveBlIn()">💾 Lưu Công Nợ</button>
+            <button class="btn btn-primary btn-sm fw-bold" onclick="openBillModal()">➕ Lập Hóa Đơn</button>
+          </div>
+        </div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã HĐ</th><th>Ngày</th><th>Chủ Nuôi</th><th>Chi Tiết</th><th class="text-end">Tổng Tiền</th><th class="text-end">Đã Thu</th><th class="text-end">Còn Nợ</th><th>Trạng Thái</th><th>In / Sửa</th></tr></thead><tbody id="billBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: SETTINGS -->
+    <section id="tSet" class="pet-tab d-none">
+      <div id="petSetLock" class="alert alert-danger d-none">🔒 Chỉ Giám Đốc (PET_ADMIN) mới được truy cập!</div>
+      <div id="petSetBox" class="row g-3">
+        <div class="col-lg-5"><div class="section-card">
+          <h6 class="fw-bold mb-2">⚙️ Cấu Hình & Email Tự Động</h6>
+          <div class="row g-2">
+            <div class="col-12"><label class="small fw-bold">Tên Phòng Khám / Shop</label><input type="text" id="cfgPName" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="small fw-bold">Hotline</label><input type="text" id="cfgPHot" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="small fw-bold">Email Quản Lý</label><input type="email" id="cfgPEmail" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="small fw-bold">Địa Chỉ</label><input type="text" id="cfgPAddr" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="small fw-bold">TK Ngân Hàng QR</label><input type="text" id="cfgPBank" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="small fw-bold">Tự Động Gửi Email</label><select id="cfgPAuto" class="form-select form-select-sm"><option value="ON">ON</option><option value="OFF">OFF</option></select></div>
+            <div class="col-12"><button class="btn btn-primary btn-sm w-100 fw-bold" onclick="savePetSetForm()">💾 Lưu Cấu Hình</button></div>
+            <div class="col-6"><button class="btn btn-success btn-sm w-100 fw-bold" onclick="setupPetDailyEmail()">⏰ Bật Email 08:00</button></div>
+            <div class="col-6"><button class="btn btn-outline-danger btn-sm w-100 fw-bold" onclick="testPetDigestEmail()">📨 Gửi Test Email</button></div>
+          </div>
+        </div></div>
+        <div class="col-lg-7"><div class="section-card">
+          <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold mb-0">🔐 Tài Khoản Nhân Sự</h6><button class="btn btn-dark btn-sm" onclick="openPetUserModal()">➕ Thêm User</button></div>
+          <div class="table-responsive"><table class="table table-sm table-bordered"><thead><tr><th>User</th><th>Họ Tên</th><th>Role</th><th>Trạng Thái</th><th>Sửa</th></tr></thead><tbody id="petUserBody"></tbody></table></div>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- TAB 8: GUIDE -->
+    <section id="tGuide" class="pet-tab d-none"><div class="section-card"><h6 class="fw-bold mb-2">📘 Cẩm Nang Vận Hành</h6><div id="petGuideBox" class="row g-2"></div></div></section>
+  </main>
+
+  <nav class="mobile-bottom-nav no-print">
+    <button class="active" onclick="switchPetTab('tDash',this)">📊 Tổng quan</button>
+    <button onclick="switchPetTab('tKanban',this)">🔥 Kanban</button>
+    <button onclick="switchPetTab('tPet',this)">🐶 Thú cưng</button>
+    <button onclick="switchPetTab('tVet',this)">🩺 Bệnh án</button>
+    <button onclick="switchPetTab('tProd',this)">🛒 Kho hàng</button>
+    <button onclick="switchPetTab('tBill',this)">💰 Công nợ</button>
+  </nav>
+
+  <!-- PRINT MODAL -->
+  <div class="modal fade" id="modalPetPrint" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2 no-print">
+      <h6 class="modal-title fw-bold">🖨️ In Hóa Đơn / Đơn Thuốc Thú Y (A4 / K80)</h6>
+      <div class="d-flex gap-2 ms-auto me-2">
+        <select id="petPaper" class="form-select form-select-sm" style="width:110px;" onchange="renderPetPrint()"><option value="A4">Khổ A4</option><option value="K80">Khổ K80</option></select>
+        <button class="btn btn-warning btn-sm fw-bold" onclick="window.print()">🖨️ In Ngay</button>
+      </div>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <div class="p-2 mb-2 bg-light border rounded d-flex gap-2 no-print"><input type="email" id="petPrintEmail" class="form-control form-control-sm" placeholder="Email chủ nuôi..."><button class="btn btn-primary btn-sm fw-bold" onclick="sendPetPrintEmail()">📧 Gửi Email</button></div>
+      <div id="petPrintBody"></div>
+    </div>
+  </div></div></div>
+
+  <!-- MODALS -->
+  <div class="modal fade" id="modalPet" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-success text-white py-2"><h6 class="modal-title fw-bold">🐶 Hồ Sơ Thú Cưng</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Bé</label><input type="text" id="ptCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Bé</label><input type="text" id="ptName" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Loài / Giống</label><input type="text" id="ptBreed" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Cân Nặng (Kg)</label><input type="number" step="0.1" id="ptKg" class="form-control form-control-sm" value="4"></div>
+      <div class="col-6"><label class="small fw-bold">Chủ Nuôi</label><input type="text" id="ptOwner" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Bác Sĩ Phụ Trách</label><input type="text" id="ptVet" class="form-control form-control-sm"></div>
+      <div class="col-12"><label class="small fw-bold">Tiền Sử Bệnh / Dị Ứng</label><input type="text" id="ptAllergy" class="form-control form-control-sm"></div>
+      <div class="col-12 mt-2 p-2 bg-light border rounded"><label class="small fw-bold">📎 Upload Sổ Tiêm / Ảnh Bé (Drive)</label><div class="d-flex gap-1"><input type="file" id="ptDocFile" class="form-control form-control-sm"><button type="button" class="btn btn-outline-primary btn-sm" onclick="uploadPetDoc()">Upload</button></div><div id="ptDocPrev" class="small mt-1"></div></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-success btn-sm fw-bold" onclick="submitPet()">💾 Lưu Hồ Sơ</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalOwner" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2"><h6 class="modal-title fw-bold">👤 Chủ Nuôi</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Chủ</label><input type="text" id="owCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Chủ Nuôi</label><input type="text" id="owName" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">SĐT</label><input type="text" id="owPhone" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Hạng Thẻ</label><select id="owTier" class="form-select form-select-sm"><option value="MEMBER">MEMBER</option><option value="SILVER">SILVER</option><option value="VIP_GOLD">VIP_GOLD</option></select></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-dark btn-sm fw-bold" onclick="submitOwner()">💾 Lưu</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalBook" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-danger text-white py-2"><h6 class="modal-title fw-bold">🔥 Đặt Lịch Khám / Spa / Lưu Trú</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Lịch</label><input type="text" id="bkCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Tên Bé</label><input type="text" id="bkPet" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Chủ Nuôi</label><input type="text" id="bkOwn" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Dịch Vụ</label><input type="text" id="bkSvc" class="form-control form-control-sm" value="KHAM_TONG_QUAT"></div>
+      <div class="col-6"><label class="small fw-bold">Chuồng / Phòng</label><input type="text" id="bkRoom" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Bác Sĩ / Groomer</label><input type="text" id="bkVet" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Cột Kanban</label><select id="bkStage" class="form-select form-select-sm"><option value="DAT_LICH">DAT_LICH</option><option value="DANG_KHAM_SPA">DANG_KHAM_SPA</option><option value="CHO_LUU_TRU">CHO_LUU_TRU</option><option value="HOAN_THANH_TRA_BE">HOAN_THANH_TRA_BE</option></select></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-danger btn-sm fw-bold" onclick="submitBook()">💾 Lưu Lịch</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalMed" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-primary text-white py-2"><h6 class="modal-title fw-bold">🩺 Bệnh Án & Đơn Thuốc</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã BA</label><input type="text" id="mdCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Tên Bé</label><input type="text" id="mdPet" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Hẹn Tái Khám</label><input type="date" id="mdNext" class="form-control form-control-sm"></div>
+      <div class="col-12"><label class="small fw-bold">Chẩn Đoán / Vắc-xin</label><input type="text" id="mdDiag" class="form-control form-control-sm"></div>
+      <div class="col-12"><label class="small fw-bold">Đơn Thuốc & Liều Lượng</label><input type="text" id="mdRx" class="form-control form-control-sm"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-primary btn-sm fw-bold" onclick="submitMed()">💾 Lưu Bệnh Án</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalProd" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-info text-dark py-2"><h6 class="modal-title fw-bold">🛒 Hàng Hóa Pet Shop & Thuốc</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã SP</label><input type="text" id="prCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Hàng / Thuốc</label><input type="text" id="prName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Nhóm</label><select id="prGrp" class="form-select form-select-sm"><option value="THUC_AN">THUC_AN</option><option value="THUOC_VAC_XIN">THUOC_VAC_XIN</option><option value="PHU_KIEN_SPA">PHU_KIEN_SPA</option></select></div>
+      <div class="col-4"><label class="small fw-bold">Tồn Kho</label><input type="number" id="prStk" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Tối Thiểu</label><input type="number" id="prMin" class="form-control form-control-sm" value="5"></div>
+      <div class="col-6"><label class="small fw-bold">Giá Bán</label><input type="number" id="prSell" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Hạn Sử Dụng</label><input type="date" id="prExp" class="form-control form-control-sm"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-info btn-sm fw-bold" onclick="submitProd()">💾 Lưu Hàng Hóa</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalBill" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-warning text-dark py-2"><h6 class="modal-title fw-bold">💰 Hóa Đơn & Công Nợ</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã HĐ</label><input type="text" id="blCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Chủ Nuôi</label><input type="text" id="blOwn" class="form-control form-control-sm"></div>
+      <div class="col-12"><label class="small fw-bold">Chi Tiết Dịch Vụ / Hàng</label><input type="text" id="blDesc" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Tổng Tiền</label><input type="number" id="blTot" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Đã Thanh Toán</label><input type="number" id="blPaid" class="form-control form-control-sm"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-warning btn-sm fw-bold" onclick="submitBill()">💾 Lưu Hóa Đơn</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalPetImp" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-success text-white py-2"><h6 class="modal-title fw-bold">📥 Import Excel / Sync Drive & Tải File Mẫu</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12"><select id="petImpEnt" class="form-select form-select-sm"><option value="PET">🐶 Hồ Sơ Thú Cưng</option><option value="OWNER">👤 Chủ Nuôi</option><option value="PRODUCT">🛒 Hàng Hóa & Thuốc</option></select></div>
+      <div class="col-md-6"><div class="p-3 border rounded bg-light"><div class="fw-bold text-success mb-2">1. Upload Excel (.xlsx/.csv)</div><input type="file" id="petExIn" class="form-control form-control-sm mb-2" accept=".xlsx,.xls,.csv" onchange="prevPetEx()"><div class="d-flex gap-2"><button class="btn btn-outline-secondary btn-sm fw-bold" onclick="dlPetTpl()">⬇️ Tải File Mẫu</button><button id="btnPetExSync" class="btn btn-success btn-sm fw-bold d-none" onclick="submitPetEx()">🚀 Đồng Bộ (<span id="petExCnt">0</span>)</button></div></div></div>
+      <div class="col-md-6"><div class="p-3 border rounded bg-light"><div class="fw-bold text-primary mb-2">2. Link Google Sheet / Drive</div><input type="text" id="petDrvIn" class="form-control form-control-sm mb-2" placeholder="https://docs.google.com/spreadsheets/d/..."><button class="btn btn-primary btn-sm w-100 fw-bold" onclick="submitPetDrv()">🔄 Quét Drive</button></div></div>
+    </div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalPetUser" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2"><h6 class="modal-title fw-bold">🔐 Tài Khoản</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-6"><label class="small fw-bold">Username</label><input type="text" id="puUser" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Mật Khẩu</label><input type="text" id="puPass" class="form-control form-control-sm"></div>
+      <div class="col-12"><label class="small fw-bold">Họ Tên</label><input type="text" id="puName" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Vai Trò</label><select id="puRole" class="form-select form-select-sm"><option value="PET_ADMIN">PET_ADMIN</option><option value="PET_VET">PET_VET</option><option value="PET_RECEPTION">PET_RECEPTION</option><option value="PET_ACCOUNTANT">PET_ACCOUNTANT</option></select></div>
+      <div class="col-6"><label class="small fw-bold">Trạng Thái</label><select id="puStat" class="form-select form-select-sm"><option value="HOAT_DONG">HOAT_DONG</option><option value="KHOA">KHOA</option></select></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-success btn-sm fw-bold" onclick="submitPetUser()">Lưu</button></div>
+  </div></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    var ACTIVE_TENANT_ID = <?!= typeof TENANT_ID !== 'undefined' ? JSON.stringify(TENANT_ID) : '""' ?>;
+    var RAW_PAYLOAD = <?!= typeof INITIAL_PAYLOAD_JSON !== 'undefined' ? INITIAL_PAYLOAD_JSON : 'null' ?>;
+    var ST = { currentUser: null, config: {}, owners: [], pets: [], bookings: [], medicals: [], products: [], bills: [], users: [], guides: [] };
+    var PR_IN = false, BL_IN = false, PET_DOCS = [], PARSED_PET_EX = [], PET_PRINT = null;
+
+    function fmtVnd(n){ return Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.') + ' đ'; }
+    function showLd(t){ document.getElementById('loadingText').textContent=t||'Đang xử lý...'; document.getElementById('loadingOverlay').classList.remove('d-none'); }
+    function hideLd(){ document.getElementById('loadingOverlay').classList.add('d-none'); }
+    function actor(){ var u=ST.currentUser||{}; return {actorUser:u.username||'',actorRole:u.role||''}; }
+    function isPetAdm(){ return ST.currentUser && ST.currentUser.role==='PET_ADMIN'; }
+    function fillPetDemo(u,p){ document.getElementById('loginU').value=u; document.getElementById('loginP').value=p; }
+    function switchPetTab(id, btn){
+      document.querySelectorAll('.pet-tab').forEach(function(s){s.classList.add('d-none');});
+      document.getElementById(id).classList.remove('d-none');
+      document.querySelectorAll('.desktop-tabs .nav-link, .mobile-bottom-nav button').forEach(function(b){b.classList.remove('active');});
+      if(btn) btn.classList.add('active');
+    }
+
+    function submitPetLogin(){
+      showLd('Đang xác thực...');
+      google.script.run.withSuccessHandler(function(r){
+        hideLd();
+        if(r && r.success){ ST.currentUser=r.user; document.getElementById('authGateOverlay').classList.add('d-none'); applyPetRbac(); switchPetTab('tDash', document.querySelector('.desktop-tabs .nav-link')); renderAllPet(); }
+        else { var e=document.getElementById('loginErr'); e.textContent=(r&&r.error)||'Lỗi!'; e.classList.remove('d-none'); }
+      }).verifyPetLogin({username:document.getElementById('loginU').value,password:document.getElementById('loginP').value,tenantId:ACTIVE_TENANT_ID});
+    }
+    function logoutPet(){ ST.currentUser=null; document.getElementById('authGateOverlay').classList.remove('d-none'); }
+    function reloadPet(){ showLd('Đồng bộ...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).getPetInitialData(ACTIVE_TENANT_ID); }
+    function applyPetRbac(){
+      var u=ST.currentUser||{}, adm=u.role==='PET_ADMIN', mgr=adm||u.role==='PET_ACCOUNTANT';
+      document.getElementById('hdrPetUser').textContent=u.fullName||''; document.getElementById('hdrPetRole').textContent=u.role||'';
+      document.querySelectorAll('.admin-only-el').forEach(function(el){el.classList.toggle('d-none',!adm);});
+      document.querySelectorAll('.manager-admin-only').forEach(function(el){el.classList.toggle('d-none',!mgr);});
+    }
+    function hydratePet(d){
+      if(!d||!d.success)return;
+      ST.config=d.config||{}; ST.users=d.users||[]; ST.guides=d.guides||[]; ST.owners=d.owners||[];
+      ST.pets=d.pets||[]; ST.bookings=d.bookings||[]; ST.medicals=d.medicals||[]; ST.products=d.products||[]; ST.bills=d.bills||[];
+      document.getElementById('hdrClinicName').textContent=ST.config.CLINIC_NAME||'PAW CARE PRO';
+      document.getElementById('hdrClinicSub').textContent='Hotline: '+(ST.config.HOTLINE||'')+' • '+(ST.config.ADDRESS||'');
+      document.getElementById('authSub').textContent=ST.config.CLINIC_NAME||'';
+      renderAllPet();
+    }
+
+    function renderAllPet(){
+      document.getElementById('kpiBooks').textContent=(ST.bookings||[]).filter(function(b){return b.kanbanStage!=='HOAN_THANH_TRA_BE';}).length;
+      document.getElementById('kpiLowProd').textContent=(ST.products||[]).filter(function(p){return p.stockQty<=p.minQty;}).length;
+      document.getElementById('kpiPaidAmt').textContent=fmtVnd((ST.bills||[]).reduce(function(s,b){return s+(b.paidAmt||0);},0));
+      document.getElementById('kpiDebtAmt').textContent=fmtVnd((ST.bills||[]).reduce(function(s,b){return s+(b.debtAmt||0);},0));
+      document.getElementById('dashVetList').innerHTML=(ST.medicals||[]).map(function(m){
+        return '<div class="col-md-6"><div class="p-2 border rounded bg-light"><strong>'+m.petName+' ('+m.medCode+')</strong><div class="small">Chẩn đoán: '+m.diagnosis+' • Hẹn tái khám: <strong class="text-danger">'+m.nextDate+'</strong></div></div></div>';
+      }).join('');
+
+      ['DAT_LICH','DANG_KHAM_SPA','CHO_LUU_TRU','HOAN_THANH_TRA_BE'].forEach(function(st){
+        var sub=(ST.bookings||[]).filter(function(b){return (b.kanbanStage||'DAT_LICH')===st;});
+        document.getElementById('pkCnt'+st).textContent=sub.length;
+        document.getElementById('pk'+st).innerHTML=sub.map(function(b){
+          return '<div class="p-2 bg-white border rounded shadow-sm" draggable="true" ondragstart="event.dataTransfer.setData(\'text/plain\',\''+b.bookCode+'\')">'
+            +'<strong class="small text-primary">'+b.bookCode+'</strong><div class="fw-bold">'+b.petName+' ('+b.ownerName+')</div>'
+            +'<div class="small text-muted">'+b.serviceType+' • '+b.cageRoom+'</div><div class="small">BS: '+b.vetName+'</div>'
+            +'<div class="d-flex gap-1 mt-1"><button class="btn btn-outline-success btn-sm py-0 px-1" style="font-size:0.7rem;" onclick="movePetKb(\''+b.bookCode+'\',\'HOAN_THANH_TRA_BE\')">✅ Trả bé</button><button class="btn btn-outline-primary btn-sm py-0 px-1" style="font-size:0.7rem;" onclick="editBook(\''+b.bookCode+'\')">Sửa</button></div></div>';
+        }).join('')||'<div class="small text-muted text-center">Trống</div>';
+      });
+
+      document.getElementById('petBody').innerHTML=(ST.pets||[]).map(function(p){
+        var docs=[];try{docs=JSON.parse(p.docsJson||'[]');}catch(e){}
+        var dh=docs.map(function(x){return '<a href="'+x.url+'" target="_blank" class="badge bg-light text-primary border text-decoration-none">📎 '+x.name+'</a>';}).join(' ')||'-';
+        return '<tr><td class="fw-bold">'+p.petCode+'</td><td class="fw-bold">'+p.petName+'</td><td>'+p.breed+'</td><td class="text-end">'+p.weightKg+'</td><td>'+p.ownerName+'</td><td class="small text-danger">'+p.allergyNote+'</td><td>'+p.vetName+'</td><td>'+dh+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editPet(\''+p.petCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+
+      document.getElementById('ownerBody').innerHTML=(ST.owners||[]).map(function(o){
+        return '<tr><td class="fw-bold">'+o.ownerCode+'</td><td>'+o.ownerName+'</td><td>'+o.phone+'</td><td><span class="badge bg-warning text-dark">'+o.tier+'</span></td><td class="text-end">'+fmtVnd(o.totalSpend)+'</td><td class="text-end fw-bold text-danger">'+fmtVnd(o.debt)+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editOwner(\''+o.ownerCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+
+      document.getElementById('medBody').innerHTML=(ST.medicals||[]).map(function(m){
+        return '<tr><td class="fw-bold">'+m.medCode+'</td><td>'+m.visitDate+'</td><td class="fw-bold">'+m.petName+'</td><td>'+m.diagnosis+'</td><td class="small">'+m.rxNote+'</td><td>'+m.vetName+'</td><td class="text-danger fw-bold">'+m.nextDate+'</td><td><button class="btn btn-outline-dark btn-sm py-0 me-1" onclick="openPetPrint(\'MED\',\''+m.medCode+'\')">🖨️</button><button class="btn btn-outline-primary btn-sm py-0" onclick="editMed(\''+m.medCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+
+      document.getElementById('prodBody').innerHTML=(ST.products||[]).map(function(p){
+        if(PR_IN) return '<tr data-pr-in="'+p.prodCode+'"><td>'+p.prodCode+'</td><td>'+p.prodName+'</td><td>'+p.group+'</td><td>'+p.unit+'</td><td><input type="number" class="form-control form-control-sm text-end in-stk" value="'+p.stockQty+'"></td><td>'+p.minQty+'</td><td><input type="number" class="form-control form-control-sm text-end in-sell" value="'+p.sellPrice+'"></td><td>'+p.expiryDate+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editProd(\''+p.prodCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+        return '<tr><td class="fw-bold">'+p.prodCode+'</td><td>'+p.prodName+'</td><td>'+p.group+'</td><td>'+p.unit+'</td><td class="text-end fw-bold '+(p.stockQty<=p.minQty?'text-danger':'text-success')+'">'+p.stockQty+'</td><td class="text-end">'+p.minQty+'</td><td class="text-end">'+fmtVnd(p.sellPrice)+'</td><td>'+p.expiryDate+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editProd(\''+p.prodCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+
+      document.getElementById('billBody').innerHTML=(ST.bills||[]).map(function(b){
+        if(BL_IN) return '<tr data-bl-in="'+b.billCode+'"><td>'+b.billCode+'</td><td>'+b.billDate+'</td><td>'+b.ownerName+'</td><td>'+b.itemsDesc+'</td><td class="text-end">'+fmtVnd(b.totalAmt)+'</td><td><input type="number" class="form-control form-control-sm text-end in-paid" value="'+b.paidAmt+'"></td><td class="text-end text-danger">'+fmtVnd(b.debtAmt)+'</td><td>'+b.status+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editBill(\''+b.billCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+        return '<tr><td class="fw-bold">'+b.billCode+'</td><td>'+b.billDate+'</td><td>'+b.ownerName+'</td><td class="small">'+b.itemsDesc+'</td><td class="text-end">'+fmtVnd(b.totalAmt)+'</td><td class="text-end text-success fw-bold">'+fmtVnd(b.paidAmt)+'</td><td class="text-end text-danger fw-bold">'+fmtVnd(b.debtAmt)+'</td><td><span class="badge '+(b.status==='DA_THANH_TOAN'?'bg-success':'bg-warning text-dark')+'">'+b.status+'</span></td><td><button class="btn btn-outline-dark btn-sm py-0 me-1" onclick="openPetPrint(\'BILL\',\''+b.billCode+'\')">🖨️</button><button class="btn btn-outline-primary btn-sm py-0" onclick="editBill(\''+b.billCode+'\')"><i class="bi bi-pencil"></i></button></td></tr>';
+      }).join('');
+
+      var adm=isPetAdm();
+      document.getElementById('petSetBox').classList.toggle('d-none',!adm);
+      document.getElementById('petSetLock').classList.toggle('d-none',adm);
+      if(adm){
+        document.getElementById('cfgPName').value=ST.config.CLINIC_NAME||''; document.getElementById('cfgPHot').value=ST.config.HOTLINE||'';
+        document.getElementById('cfgPEmail').value=ST.config.ALERT_EMAIL||''; document.getElementById('cfgPAddr').value=ST.config.ADDRESS||'';
+        document.getElementById('cfgPBank').value=ST.config.BANK_INFO_QR||''; document.getElementById('cfgPAuto').value=ST.config.AUTO_NOTIFY_EMAIL_ZALO||'ON';
+        document.getElementById('petUserBody').innerHTML=(ST.users||[]).map(function(u){return '<tr><td>'+u.username+'</td><td>'+u.fullName+'</td><td>'+u.role+'</td><td>'+u.status+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editPetUser(\''+u.username+'\')">✏️</button></td></tr>';}).join('');
+      }
+      document.getElementById('petGuideBox').innerHTML=(ST.guides||[]).map(function(g){return '<div class="col-md-6"><div class="p-2 border rounded bg-light"><strong>'+g.group+'</strong>: '+g.term+'<div class="small">'+g.plainMeaning+'</div></div></div>';}).join('');
+    }
+
+    function onPetDrop(ev,st){ ev.preventDefault(); var c=ev.dataTransfer.getData('text/plain'); if(c) movePetKb(c,st); }
+    function movePetKb(c,st){ var a=actor(); showLd('Chuyển cột...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).updatePetKanban({bookCode:c,newStage:st,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+    function togglePrIn(){ PR_IN=!PR_IN; document.getElementById('btnSvPrIn').classList.toggle('d-none',!PR_IN); renderAllPet(); }
+    function savePrIn(){ var items=[]; document.querySelectorAll('#prodBody tr[data-pr-in]').forEach(function(tr){items.push({prodCode:tr.getAttribute('data-pr-in'),stockQty:tr.querySelector('.in-stk').value,sellPrice:tr.querySelector('.in-sell').value});}); var a=actor(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){PR_IN=false;document.getElementById('btnSvPrIn').classList.add('d-none');hideLd();hydratePet(r);}).bulkUpdatePetList({listType:'PRODUCT',items:items,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+    function toggleBlIn(){ BL_IN=!BL_IN; document.getElementById('btnSvBlIn').classList.toggle('d-none',!BL_IN); renderAllPet(); }
+    function saveBlIn(){ var items=[]; document.querySelectorAll('#billBody tr[data-bl-in]').forEach(function(tr){items.push({billCode:tr.getAttribute('data-bl-in'),paidAmt:tr.querySelector('.in-paid').value});}); var a=actor(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){BL_IN=false;document.getElementById('btnSvBlIn').classList.add('d-none');hideLd();hydratePet(r);}).bulkUpdatePetList({listType:'BILL',items:items,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openPetPrint(t,id){ PET_PRINT={t:t,id:id}; renderPetPrint(); new bootstrap.Modal(document.getElementById('modalPetPrint')).show(); }
+    function renderPetPrint(){
+      if(!PET_PRINT)return;
+      var w=document.getElementById('petPaper').value==='K80'?'80mm':'100%', cfg=ST.config||{}, body='';
+      if(PET_PRINT.t==='BILL'){
+        var b=(ST.bills||[]).find(function(x){return x.billCode===PET_PRINT.id;})||{};
+        body='<h6>HÓA ĐƠN PET SHOP & THÚ Y ('+b.billCode+')</h6><p>Chủ nuôi: <strong>'+b.ownerName+'</strong></p><p>Chi tiết: '+b.itemsDesc+'</p><p>Tổng: <strong>'+fmtVnd(b.totalAmt)+'</strong> | Đã thu: '+fmtVnd(b.paidAmt)+' | Còn nợ: <strong class="text-danger">'+fmtVnd(b.debtAmt)+'</strong></p>';
+      } else {
+        var m=(ST.medicals||[]).find(function(x){return x.medCode===PET_PRINT.id;})||{};
+        body='<h6>ĐƠN THUỐC & PHIẾU KHÁM THÚ Y ('+m.medCode+')</h6><p>Bé: <strong>'+m.petName+'</strong> | Bác sĩ: '+m.vetName+'</p><p>Chẩn đoán: '+m.diagnosis+'</p><p>Đơn thuốc: '+m.rxNote+'</p><p>Hẹn tái khám: <strong>'+m.nextDate+'</strong></p>';
+      }
+      document.getElementById('petPrintBody').innerHTML='<div style="width:'+w+';margin:auto;border:1px solid #ccc;padding:14px;font-size:12px;"><div class="text-center border-bottom pb-2 mb-2"><strong>'+(cfg.CLINIC_NAME||'PAW CARE')+'</strong><div>'+(cfg.ADDRESS||'')+'</div></div>'+body+'<div class="small border-top pt-2">QR: '+(cfg.BANK_INFO_QR||'')+'</div></div>';
+    }
+    function sendPetPrintEmail(){ var a=actor(); showLd('Gửi Email...'); google.script.run.withSuccessHandler(function(r){hideLd();alert(r.sent?'Đã gửi!':r.reason);}).sendPetNotificationNow({docType:PET_PRINT.t,subjectTitle:'Chứng từ '+PET_PRINT.id,summaryLines:[{label:'Mã',value:PET_PRINT.id}],recipientEmail:document.getElementById('petPrintEmail').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openPetModal(){ PET_DOCS=[]; document.getElementById('ptCode').value='PET-00'+((ST.pets||[]).length+1); document.getElementById('ptDocPrev').textContent=''; new bootstrap.Modal(document.getElementById('modalPet')).show(); }
+    function editPet(c){ var x=(ST.pets||[]).find(function(k){return k.petCode===c;}); if(!x)return; document.getElementById('ptCode').value=x.petCode; document.getElementById('ptName').value=x.petName; document.getElementById('ptBreed').value=x.breed; document.getElementById('ptKg').value=x.weightKg; document.getElementById('ptOwner').value=x.ownerName; document.getElementById('ptVet').value=x.vetName; document.getElementById('ptAllergy').value=x.allergyNote; try{PET_DOCS=JSON.parse(x.docsJson||'[]');}catch(e){PET_DOCS=[];} document.getElementById('ptDocPrev').textContent=PET_DOCS.map(function(d){return d.name;}).join(', '); new bootstrap.Modal(document.getElementById('modalPet')).show(); }
+    function uploadPetDoc(){ var inp=document.getElementById('ptDocFile'); if(!inp.files||!inp.files.length)return; var f=inp.files[0],r=new FileReader(); r.onload=function(ev){ var a=actor(); showLd('Upload...'); google.script.run.withSuccessHandler(function(res){hideLd();PET_DOCS.push({name:res.fileName,type:res.fileType,url:res.fileUrl});document.getElementById('ptDocPrev').textContent=PET_DOCS.map(function(d){return d.name;}).join(', ');}).uploadPetDocument({fileName:f.name,mimeType:f.type,base64Data:ev.target.result.split(',')[1],actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }; r.readAsDataURL(f); }
+    function submitPet(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalPet')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).savePetProfile({petCode:document.getElementById('ptCode').value,petName:document.getElementById('ptName').value,breed:document.getElementById('ptBreed').value,weightKg:document.getElementById('ptKg').value,ownerName:document.getElementById('ptOwner').value,vetName:document.getElementById('ptVet').value,allergyNote:document.getElementById('ptAllergy').value,docsJson:JSON.stringify(PET_DOCS),actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openOwnerModal(){ document.getElementById('owCode').value='CN-00'+((ST.owners||[]).length+1); new bootstrap.Modal(document.getElementById('modalOwner')).show(); }
+    function editOwner(c){ var x=(ST.owners||[]).find(function(k){return k.ownerCode===c;}); if(!x)return; document.getElementById('owCode').value=x.ownerCode; document.getElementById('owName').value=x.ownerName; document.getElementById('owPhone').value=x.phone; document.getElementById('owTier').value=x.tier; new bootstrap.Modal(document.getElementById('modalOwner')).show(); }
+    function submitOwner(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalOwner')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).savePetOwner({ownerCode:document.getElementById('owCode').value,ownerName:document.getElementById('owName').value,phone:document.getElementById('owPhone').value,tier:document.getElementById('owTier').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openBookModal(){ document.getElementById('bkCode').value='LK-00'+((ST.bookings||[]).length+1); new bootstrap.Modal(document.getElementById('modalBook')).show(); }
+    function editBook(c){ var x=(ST.bookings||[]).find(function(k){return k.bookCode===c;}); if(!x)return; document.getElementById('bkCode').value=x.bookCode; document.getElementById('bkPet').value=x.petName; document.getElementById('bkOwn').value=x.ownerName; document.getElementById('bkSvc').value=x.serviceType; document.getElementById('bkRoom').value=x.cageRoom; document.getElementById('bkVet').value=x.vetName; document.getElementById('bkStage').value=x.kanbanStage; new bootstrap.Modal(document.getElementById('modalBook')).show(); }
+    function submitBook(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalBook')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).savePetBooking({bookCode:document.getElementById('bkCode').value,petName:document.getElementById('bkPet').value,ownerName:document.getElementById('bkOwn').value,serviceType:document.getElementById('bkSvc').value,cageRoom:document.getElementById('bkRoom').value,vetName:document.getElementById('bkVet').value,kanbanStage:document.getElementById('bkStage').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openMedModal(){ document.getElementById('mdCode').value='BA-00'+((ST.medicals||[]).length+1); new bootstrap.Modal(document.getElementById('modalMed')).show(); }
+    function editMed(c){ var x=(ST.medicals||[]).find(function(k){return k.medCode===c;}); if(!x)return; document.getElementById('mdCode').value=x.medCode; document.getElementById('mdPet').value=x.petName; document.getElementById('mdNext').value=x.nextDate; document.getElementById('mdDiag').value=x.diagnosis; document.getElementById('mdRx').value=x.rxNote; new bootstrap.Modal(document.getElementById('modalMed')).show(); }
+    function submitMed(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalMed')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).savePetMedical({medCode:document.getElementById('mdCode').value,petName:document.getElementById('mdPet').value,nextDate:document.getElementById('mdNext').value,diagnosis:document.getElementById('mdDiag').value,rxNote:document.getElementById('mdRx').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openProdModal(){ document.getElementById('prCode').value='SP-00'+((ST.products||[]).length+1); new bootstrap.Modal(document.getElementById('modalProd')).show(); }
+    function editProd(c){ var x=(ST.products||[]).find(function(k){return k.prodCode===c;}); if(!x)return; document.getElementById('prCode').value=x.prodCode; document.getElementById('prName').value=x.prodName; document.getElementById('prGrp').value=x.group; document.getElementById('prStk').value=x.stockQty; document.getElementById('prMin').value=x.minQty; document.getElementById('prSell').value=x.sellPrice; document.getElementById('prExp').value=x.expiryDate; new bootstrap.Modal(document.getElementById('modalProd')).show(); }
+    function submitProd(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalProd')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).savePetProduct({prodCode:document.getElementById('prCode').value,prodName:document.getElementById('prName').value,group:document.getElementById('prGrp').value,stockQty:document.getElementById('prStk').value,minQty:document.getElementById('prMin').value,sellPrice:document.getElementById('prSell').value,expiryDate:document.getElementById('prExp').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openBillModal(){ document.getElementById('blCode').value='HD-PET-00'+((ST.bills||[]).length+1); new bootstrap.Modal(document.getElementById('modalBill')).show(); }
+    function editBill(c){ var x=(ST.bills||[]).find(function(k){return k.billCode===c;}); if(!x)return; document.getElementById('blCode').value=x.billCode; document.getElementById('blOwn').value=x.ownerName; document.getElementById('blDesc').value=x.itemsDesc; document.getElementById('blTot').value=x.totalAmt; document.getElementById('blPaid').value=x.paidAmt; new bootstrap.Modal(document.getElementById('modalBill')).show(); }
+    function submitBill(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalBill')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).savePetBill({billCode:document.getElementById('blCode').value,ownerName:document.getElementById('blOwn').value,itemsDesc:document.getElementById('blDesc').value,totalAmt:document.getElementById('blTot').value,paidAmt:document.getElementById('blPaid').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openPetImport(ent){ PARSED_PET_EX=[]; if(ent) document.getElementById('petImpEnt').value=ent; document.getElementById('btnPetExSync').classList.add('d-none'); new bootstrap.Modal(document.getElementById('modalPetImp')).show(); }
+    function dlPetTpl(){
+      var ent=document.getElementById('petImpEnt').value, t={
+        PET:[['MA_PET','TEN_BE','LOAI_GIONG','CAN_NANG_KG','MA_CHU','TEN_CHU_NUOI','TIEN_SU_BENH','BAC_SI'],['PET-010','Coco','Chó Phốc Sóc',2.8,'CN-001','Chị Trâm','Khỏe mạnh','BSTY. Lê Thảo Vy']],
+        OWNER:[['MA_CHU','TEN_CHU_NUOI','SO_DIEN_THOAI','EMAIL','DIA_CHI','HANG_THE','TONG_CHI','CONG_NO'],['CN-010','Anh Minh Tuấn','0909888111','tuan@gmail.com','Q.1','MEMBER',0,0]],
+        PRODUCT:[['MA_SP','TEN_HANG_HOA','NHOM','DON_VI','TON_KHO','TON_TOI_THIEU','GIA_NHAP','GIA_BAN','HSD'],['SP-010','Pate Whiskas Cá Ngừ 80g','THUC_AN','Gói',50,10,12000,18000,'2027-06-30']]
+      };
+      var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(t[ent]),ent); XLSX.writeFile(wb,'File_Mau_'+ent+'_GS013.xlsx');
+    }
+    function prevPetEx(){ var inp=document.getElementById('petExIn'); if(!inp.files||!inp.files.length)return; var rd=new FileReader(); rd.onload=function(ev){ var wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'}); var raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}); PARSED_PET_EX=raw.slice(1).filter(function(r){return r.join('').trim();}); document.getElementById('petExCnt').textContent=PARSED_PET_EX.length; document.getElementById('btnPetExSync').classList.toggle('d-none',!PARSED_PET_EX.length); }; rd.readAsArrayBuffer(inp.files[0]); }
+    function submitPetEx(){ var a=actor(), ent=document.getElementById('petImpEnt').value; bootstrap.Modal.getInstance(document.getElementById('modalPetImp')).hide(); showLd('Đồng bộ...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).syncPetEntityBatch({entityType:ent,rows:PARSED_PET_EX,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+    function submitPetDrv(){ var a=actor(), ent=document.getElementById('petImpEnt').value; bootstrap.Modal.getInstance(document.getElementById('modalPetImp')).hide(); showLd('Đồng bộ Drive...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).syncPetEntityDrive({entityType:ent,driveUrl:document.getElementById('petDrvIn').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function savePetSetForm(){ var a=actor(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).savePetSettings({config:{CLINIC_NAME:document.getElementById('cfgPName').value,HOTLINE:document.getElementById('cfgPHot').value,ALERT_EMAIL:document.getElementById('cfgPEmail').value,ADDRESS:document.getElementById('cfgPAddr').value,BANK_INFO_QR:document.getElementById('cfgPBank').value,AUTO_NOTIFY_EMAIL_ZALO:document.getElementById('cfgPAuto').value},actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+    function setupPetDailyEmail(){ var a=actor(); showLd('Cài Trigger...'); google.script.run.withSuccessHandler(function(r){hideLd();alert(r.message);}).installPetDailyEmailTrigger({actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+    function testPetDigestEmail(){ var a=actor(); showLd('Gửi Email...'); google.script.run.withSuccessHandler(function(r){hideLd();alert(r.sent?'Đã gửi tới '+r.recipients.join(', '):r.reason);}).sendDailyPetDigestNow({actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+    function openPetUserModal(){ new bootstrap.Modal(document.getElementById('modalPetUser')).show(); }
+    function editPetUser(u){ var x=(ST.users||[]).find(function(k){return k.username===u;}); if(!x)return; document.getElementById('puUser').value=x.username; document.getElementById('puPass').value=x.password; document.getElementById('puName').value=x.fullName; document.getElementById('puRole').value=x.role; document.getElementById('puStat').value=x.status; new bootstrap.Modal(document.getElementById('modalPetUser')).show(); }
+    function submitPetUser(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalPetUser')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydratePet(r);}).savePetUserAccount({username:document.getElementById('puUser').value,password:document.getElementById('puPass').value,fullName:document.getElementById('puName').value,role:document.getElementById('puRole').value,status:document.getElementById('puStat').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    window.addEventListener('DOMContentLoaded', function(){ hydratePet(RAW_PAYLOAD); });
+  </script>
+</body>
+</html>

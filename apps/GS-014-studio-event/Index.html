@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>GS-014 v4.3 Pro • Studio Ảnh Cưới, Sự Kiện & Agency</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    :root { --st-brand: #9D174D; --st-accent: #7C3AED; --st-dark: #0F172A; --st-bg: #F1F5F9; }
+    body { background: var(--st-bg); font-family: 'Segoe UI', system-ui, sans-serif; color: #0F172A; padding-bottom: 76px; }
+    .topbar { background: linear-gradient(120deg, #0F172A 0%, #831843 55%, #5B21B6 100%); color: #fff; padding: 12px 18px; position: sticky; top: 0; z-index: 1020; box-shadow: 0 4px 16px rgba(15,23,42,0.18); }
+    .nav-pills .nav-link { color: #334155; font-weight: 600; font-size: 0.84rem; white-space: nowrap; border-radius: 10px; padding: 7px 13px; background: #fff; border: 1px solid #E2E8F0; }
+    .nav-pills .nav-link.active { background: linear-gradient(135deg, #9D174D, #7C3AED); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(157,23,77,0.28); }
+    .section-card { background: #fff; border-radius: 16px; padding: 16px; border: 1px solid #E2E8F0; box-shadow: 0 2px 10px rgba(15,23,42,0.04); }
+    .kpi-hero { border-radius: 16px; padding: 16px; color: #fff; position: relative; overflow: hidden; box-shadow: 0 6px 18px rgba(15,23,42,0.12); }
+    .kpi-g1 { background: linear-gradient(135deg, #BE185D 0%, #9D174D 100%); }
+    .kpi-g2 { background: linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%); }
+    .kpi-g3 { background: linear-gradient(135deg, #047857 0%, #065F46 100%); }
+    .kpi-g4 { background: linear-gradient(135deg, #B45309 0%, #92400E 100%); }
+    .kpi-icon { position: absolute; right: 14px; bottom: 10px; font-size: 2.2rem; opacity: 0.22; }
+    .chart-box { position: relative; height: 250px; width: 100%; }
+    .table-pro th { background: #0F172A; color: #fff; font-size: 0.78rem; white-space: nowrap; }
+    .table-pro td { font-size: 0.82rem; vertical-align: middle; }
+    .auth-gate-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.92); z-index: 2000; display: flex; align-items: center; justify-content: center; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; }
+    .auth-card { background: #fff; border-radius: 18px; max-width: 440px; width: 100%; padding: 24px; }
+    .loading-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.75); z-index: 2100; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; }
+    .mobile-bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #0F172A; z-index: 1030; overflow-x: auto; white-space: nowrap; padding: 6px 8px; }
+    .mobile-bottom-nav button { color: #CBD5E1; background: none; border: none; font-size: 0.72rem; padding: 4px 10px; }
+    .mobile-bottom-nav button.active { color: #F472B6; font-weight: 700; }
+    @media (max-width: 767px) { .desktop-tabs { display: none !important; } .mobile-bottom-nav { display: flex; } }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div id="loadingOverlay" class="loading-overlay d-none no-print"><div class="spinner-border text-light mb-2"></div><div id="loadingText" class="fw-bold small">Đang đồng bộ...</div></div>
+
+  <!-- AUTH GATE -->
+  <div id="authGateOverlay" class="auth-gate-overlay no-print">
+    <div class="auth-card shadow-lg">
+      <div class="text-center mb-3">
+        <span class="badge bg-danger mb-1">GS-014 v4.3 COMMERCIAL PRO</span>
+        <h5 class="fw-bold mb-0">📸 Studio Ảnh Cưới & Sự Kiện</h5>
+        <div class="small text-secondary" id="authSub">Lumière Bridal & Event Agency</div>
+      </div>
+      <div class="mb-2"><label class="small fw-bold">Tên đăng nhập</label><input type="text" id="loginU" class="form-control" value="admin_st"></div>
+      <div class="mb-3"><label class="small fw-bold">Mật khẩu</label><input type="password" id="loginP" class="form-control" value="admin123"></div>
+      <div id="loginErr" class="alert alert-danger py-2 small d-none"></div>
+      <button class="btn btn-danger w-100 fw-bold mb-2" onclick="submitStLogin()">🔐 Đăng Nhập Hệ Thống</button>
+      <div class="p-2 bg-light rounded border small">
+        <div class="fw-bold mb-1">Demo 4 Vai Trò:</div>
+        <div class="d-flex flex-wrap gap-1">
+          <button class="btn btn-outline-danger btn-sm py-0" onclick="fillStDemo('admin_st','admin123')">Giám đốc</button>
+          <button class="btn btn-outline-primary btn-sm py-0" onclick="fillStDemo('tuvan_hd','tv123')">Tư vấn HĐ</button>
+          <button class="btn btn-outline-success btn-sm py-0" onclick="fillStDemo('ekip_chup','ek123')">Ekip Chụp</button>
+          <button class="btn btn-outline-dark btn-sm py-0" onclick="fillStDemo('ketoan_st','kt123')">Kế toán</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="topbar no-print">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div><span class="badge bg-warning text-dark me-1">GS-014 v4.3</span><strong id="hdrStName">LUMIÈRE STUDIO</strong><div class="small opacity-75" id="hdrStSub"></div></div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-light btn-sm fw-bold" onclick="reloadSt()">🔄 Đồng Bộ Sheet</button>
+        <button class="btn btn-danger btn-sm" onclick="logoutSt()"><i class="bi bi-power"></i></button>
+      </div>
+    </div>
+    <div class="d-flex justify-content-between mt-2 pt-2 border-top border-secondary small">
+      <div>👤 <strong id="hdrStUser">-</strong> <span id="hdrStRole" class="badge bg-light text-dark ms-1"></span></div>
+    </div>
+  </header>
+
+  <main class="container-fluid py-3 no-print">
+    <ul class="nav nav-pills gap-2 mb-3 overflow-auto flex-nowrap desktop-tabs">
+      <li class="nav-item"><button class="nav-link active" onclick="switchStTab('tDash',this)">📊 1. Dashboard Studio</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchStTab('tCrm',this)">🔥 2. Kanban Hợp Đồng</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchStTab('tSched',this)">📅 3. Lịch Chụp & Ekip</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchStTab('tWard',this)">👗 4. Kho Váy & Đạo Cụ</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchStTab('tPost',this)">🎬 5. Hậu Kỳ & File Drive</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchStTab('tPay',this)">💰 6. Thu Tiền Theo Đợt</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchStTab('tPkg',this)">💎 7. Bảng Giá Gói</button></li>
+      <li class="nav-item admin-only-el"><button class="nav-link" onclick="switchStTab('tSet',this)">⚙️ 8. Cấu Hình & Email</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="switchStTab('tGuide',this)">📘 9. Cẩm Nang</button></li>
+    </ul>
+
+    <!-- TAB 1: MODERN ANALYTICS DASHBOARD -->
+    <section id="tDash" class="st-tab">
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="kpi-hero kpi-g1"><div class="small opacity-75 fw-bold">HỢP ĐỒNG ĐANG CHẠY</div><h3 class="fw-bold mb-1" id="kpiActiveHd">0</h3><div class="small opacity-75">Cần chăm sóc & giao file</div><i class="bi bi-heart-fill kpi-icon"></i></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi-hero kpi-g2"><div class="small opacity-75 fw-bold">LỊCH EKIP SẮP CHỤP</div><h3 class="fw-bold mb-1" id="kpiSched">0</h3><div class="small opacity-75">Lịch chụp & sự kiện</div><i class="bi bi-camera-fill kpi-icon"></i></div></div>
+        <div class="col-6 col-lg-3 manager-admin-only"><div class="kpi-hero kpi-g3"><div class="small opacity-75 fw-bold">THỰC THU CÁC ĐỢT</div><h3 class="fw-bold mb-1" id="kpiPaid">0 đ</h3><div class="small opacity-75" id="kpiCollectRate">Tỷ lệ thu: 0%</div><i class="bi bi-cash-coin kpi-icon"></i></div></div>
+        <div class="col-6 col-lg-3 manager-admin-only"><div class="kpi-hero kpi-g4"><div class="small opacity-75 fw-bold">CÔNG NỢ CÒN PHẢI THU</div><h3 class="fw-bold mb-1" id="kpiDebt">0 đ</h3><div class="small opacity-75">Theo dõi thu đợt 2 & 3</div><i class="bi bi-clock-history kpi-icon"></i></div></div>
+      </div>
+
+      <!-- QUICK ACTIONS BAR -->
+      <div class="section-card mb-3 d-flex flex-wrap gap-2 align-items-center justify-content-between">
+        <div class="fw-bold small text-secondary">⚡ THAO TÁC NHANH STUDIO:</div>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-danger btn-sm fw-bold" onclick="openContractModal()">➕ Tạo Hợp Đồng Mới</button>
+          <button class="btn btn-primary btn-sm fw-bold" onclick="openSchedModal()">📅 Xếp Lịch Ekip</button>
+          <button class="btn btn-success btn-sm fw-bold" onclick="openPayModal()">💰 Thu Tiền Theo Đợt</button>
+          <button class="btn btn-outline-dark btn-sm fw-bold" onclick="openStImportModal('CONTRACT')">📥 Import Excel / Tải Mẫu</button>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW -->
+      <div class="row g-3 mb-3">
+        <div class="col-lg-7">
+          <div class="section-card h-100">
+            <h6 class="fw-bold mb-2">📈 Doanh Thu Hợp Đồng vs Thực Thu Theo Khách Hàng</h6>
+            <div class="chart-box"><canvas id="chartRevenueBar"></canvas></div>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="section-card h-100">
+            <h6 class="fw-bold mb-2">🎯 Cơ Cấu Giai Đoạn Kanban Hợp Đồng</h6>
+            <div class="chart-box"><canvas id="chartKanbanDonut"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TIMELINE & POST-PROD DEADLINES -->
+      <div class="row g-3">
+        <div class="col-lg-6"><div class="section-card h-100"><h6 class="fw-bold mb-2">📅 Lịch Chụp & Sự Kiện Sắp Tới</h6><div id="dashTimeline" class="d-flex flex-column gap-2"></div></div></div>
+        <div class="col-lg-6"><div class="section-card h-100"><h6 class="fw-bold mb-2">🎬 Tiến Độ Hậu Kỳ & Deadline Giao Khách</h6><div id="dashPostProd" class="d-flex flex-column gap-2"></div></div></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KANBAN CONTRACTS -->
+    <section id="tCrm" class="st-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0">🔥 Kanban Hợp Đồng & Khách Hàng (<code>HOP_DONG_KHACH_HANG</code>)</h6>
+          <div class="d-flex flex-wrap gap-2">
+            <div class="btn-group btn-group-sm"><button class="btn btn-primary fw-bold" onclick="toggleStCrm('KB')">Kanban</button><button class="btn btn-outline-primary fw-bold" onclick="toggleStCrm('TB')">Bảng</button></div>
+            <button class="btn btn-success btn-sm fw-bold" onclick="openStImportModal('CONTRACT')">📥 Import Excel / Mẫu</button>
+            <button class="btn btn-danger btn-sm fw-bold" onclick="openContractModal()">➕ Hợp Đồng Mới</button>
+          </div>
+        </div>
+        <div id="stKbBox" class="row g-2">
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onStDrop(event,'TU_VAN_BAO_GIA')"><div class="fw-bold small mb-2">1. TƯ VẤN (<span id="skbCntTU_VAN_BAO_GIA">0</span>)</div><div id="skbTU_VAN_BAO_GIA" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onStDrop(event,'DA_COC_CHOT_LICH')"><div class="fw-bold small text-primary mb-2">2. ĐÃ CỌC CHỐT LỊCH (<span id="skbCntDA_COC_CHOT_LICH">0</span>)</div><div id="skbDA_COC_CHOT_LICH" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onStDrop(event,'DANG_HAU_KY')"><div class="fw-bold small text-warning mb-2">3. ĐANG HẬU KỲ (<span id="skbCntDANG_HAU_KY">0</span>)</div><div id="skbDANG_HAU_KY" class="d-flex flex-column gap-2"></div></div></div>
+          <div class="col-md-3"><div class="p-2 rounded border bg-light h-100" ondragover="event.preventDefault()" ondrop="onStDrop(event,'BAN_GIAO_HOAN_TAT')"><div class="fw-bold small text-success mb-2">4. BÀN GIAO XONG (<span id="skbCntBAN_GIAO_HOAN_TAT">0</span>)</div><div id="skbBAN_GIAO_HOAN_TAT" class="d-flex flex-column gap-2"></div></div></div>
+        </div>
+        <div id="stTbBox" class="table-responsive d-none"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã HĐ</th><th>Khách Hàng</th><th>Gói Dịch Vụ</th><th class="text-end">Tổng Giá Trị</th><th class="text-end">Đã Thu</th><th>Ngày Sự Kiện</th><th>File HĐ</th><th>Kanban</th><th>In / Sửa</th></tr></thead><tbody id="contractBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SCHEDULES -->
+    <section id="tSched" class="st-tab d-none">
+      <div class="section-card">
+        <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold mb-0">📅 Lịch Chụp, Sự Kiện & Điều Phối Ekip</h6><button class="btn btn-primary btn-sm fw-bold" onclick="openSchedModal()">➕ Xếp Lịch Ekip</button></div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã Lịch</th><th>Ngày & Giờ</th><th>Hợp Đồng</th><th>Khách Hàng</th><th>Địa Điểm</th><th>Ekip Phụ Trách</th><th>Trạng Thái</th><th>Sửa</th></tr></thead><tbody id="schedBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WARDROBE & PROPS -->
+    <section id="tWard" class="st-tab d-none">
+      <div class="section-card">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+          <h6 class="fw-bold mb-0">👗 Kho Váy Cưới, Vest & Thiết Bị Cho Thuê</h6>
+          <div class="d-flex gap-2">
+            <button class="btn btn-success btn-sm fw-bold" onclick="openStImportModal('WARDROBE')">📥 Import Excel / Mẫu</button>
+            <button id="btnToggleWrIn" class="btn btn-outline-warning text-dark btn-sm fw-bold" onclick="toggleWrInline()">✏️ Sửa Nhanh List</button>
+            <button id="btnSaveWrIn" class="btn btn-success btn-sm fw-bold d-none" onclick="saveWrInline()">💾 Lưu List</button>
+            <button class="btn btn-primary btn-sm fw-bold" onclick="openWardModal()">➕ Thêm Đồ</button>
+          </div>
+        </div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã</th><th>Tên Trang Phục / Thiết Bị</th><th>Loại</th><th>Size</th><th class="text-end">Giá Thuê/Ngày</th><th class="text-end">Tiền Cọc</th><th>Trạng Thái</th><th>Đang Giữ</th><th>Sửa</th></tr></thead><tbody id="wardBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: POST PROD -->
+    <section id="tPost" class="st-tab d-none">
+      <div class="section-card">
+        <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold mb-0">🎬 Tiến Độ Hậu Kỳ & Link Drive Giao Khách</h6><button class="btn btn-primary btn-sm fw-bold" onclick="openPostModal()">➕ Thêm Job Hậu Kỳ</button></div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã Job</th><th>HĐ</th><th>Khách Hàng</th><th>Editor</th><th>Deadline</th><th>Link Drive</th><th>Trạng Thái</th><th>Sửa</th></tr></thead><tbody id="postBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: PAYMENTS -->
+    <section id="tPay" class="st-tab d-none">
+      <div class="section-card">
+        <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold mb-0">💰 Thu Tiền Theo Đợt & Biên Lai A4/K80</h6><button class="btn btn-primary btn-sm fw-bold" onclick="openPayModal()">➕ Lập Phiếu Thu</button></div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã Phiếu</th><th>Ngày Thu</th><th>HĐ</th><th>Khách Hàng</th><th>Đợt Thanh Toán</th><th class="text-end">Số Tiền Thu</th><th>Hình Thức</th><th>In</th></tr></thead><tbody id="payBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: PACKAGES -->
+    <section id="tPkg" class="st-tab d-none">
+      <div class="section-card">
+        <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold mb-0">💎 Bảng Giá Gói Chụp & Sự Kiện</h6><button class="btn btn-success btn-sm fw-bold" onclick="openStImportModal('PACKAGE')">📥 Import Excel / Mẫu</button></div>
+        <div class="table-responsive"><table class="table table-bordered table-pro mb-0"><thead><tr><th>Mã Gói</th><th>Tên Gói Dịch Vụ</th><th>Loại</th><th class="text-end">Giá Trọn Gói</th><th>Ekip</th><th>Quyền Lợi</th></tr></thead><tbody id="pkgBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 8: SETTINGS -->
+    <section id="tSet" class="st-tab d-none">
+      <div id="stSetLock" class="alert alert-danger d-none">🔒 Chỉ Giám Đốc Studio (ST_ADMIN) mới được truy cập!</div>
+      <div id="stSetBox" class="row g-3">
+        <div class="col-lg-5"><div class="section-card">
+          <h6 class="fw-bold mb-2">⚙️ Cấu Hình & Email Tự Động</h6>
+          <div class="row g-2">
+            <div class="col-12"><label class="small fw-bold">Tên Studio</label><input type="text" id="cfgSName" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="small fw-bold">Hotline</label><input type="text" id="cfgSHot" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="small fw-bold">Email Giám Đốc</label><input type="email" id="cfgSEmail" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="small fw-bold">Địa Chỉ</label><input type="text" id="cfgSAddr" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="small fw-bold">TK Ngân Hàng QR</label><input type="text" id="cfgSBank" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="small fw-bold">Tự Động Gửi Email</label><select id="cfgSAuto" class="form-select form-select-sm"><option value="ON">ON</option><option value="OFF">OFF</option></select></div>
+            <div class="col-12"><button class="btn btn-primary btn-sm w-100 fw-bold" onclick="saveStSetForm()">💾 Lưu Cấu Hình</button></div>
+            <div class="col-6"><button class="btn btn-success btn-sm w-100 fw-bold" onclick="setupStDailyEmail()">⏰ Bật Email 08:00</button></div>
+            <div class="col-6"><button class="btn btn-outline-danger btn-sm w-100 fw-bold" onclick="testStDigestEmail()">📨 Gửi Test Email</button></div>
+          </div>
+        </div></div>
+        <div class="col-lg-7"><div class="section-card">
+          <div class="d-flex justify-content-between mb-2"><h6 class="fw-bold mb-0">🔐 Tài Khoản Nhân Sự</h6><button class="btn btn-dark btn-sm" onclick="openStUserModal()">➕ Thêm User</button></div>
+          <div class="table-responsive"><table class="table table-sm table-bordered"><thead><tr><th>User</th><th>Họ Tên</th><th>Role</th><th>Trạng Thái</th><th>Sửa</th></tr></thead><tbody id="stUserBody"></tbody></table></div>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- TAB 9: GUIDE -->
+    <section id="tGuide" class="st-tab d-none"><div class="section-card"><h6 class="fw-bold mb-2">📘 Cẩm Nang Vận Hành</h6><div id="stGuideBox" class="row g-2"></div></div></section>
+  </main>
+
+  <nav class="mobile-bottom-nav no-print">
+    <button class="active" onclick="switchStTab('tDash',this)">📊 Dashboard</button>
+    <button onclick="switchStTab('tCrm',this)">🔥 Kanban</button>
+    <button onclick="switchStTab('tSched',this)">📅 Lịch chụp</button>
+    <button onclick="switchStTab('tWard',this)">👗 Kho váy</button>
+    <button onclick="switchStTab('tPay',this)">💰 Thu tiền</button>
+    <button class="admin-only-el" onclick="switchStTab('tSet',this)">⚙️ Cài đặt</button>
+  </nav>
+
+  <!-- PRINT MODAL -->
+  <div class="modal fade" id="modalStPrint" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2 no-print">
+      <h6 class="modal-title fw-bold">🖨️ In Hợp Đồng / Biên Lai Studio (A4 / K80)</h6>
+      <div class="d-flex gap-2 ms-auto me-2">
+        <select id="stPaper" class="form-select form-select-sm" style="width:110px;" onchange="renderStPrint()"><option value="A4">Khổ A4</option><option value="K80">Khổ K80</option></select>
+        <button class="btn btn-warning btn-sm fw-bold" onclick="window.print()">🖨️ In Ngay</button>
+      </div>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <div class="p-2 mb-2 bg-light border rounded d-flex gap-2 no-print">
+        <input type="email" id="stPrintEmail" class="form-control form-control-sm" placeholder="Email khách hàng...">
+        <button class="btn btn-primary btn-sm fw-bold" onclick="sendStPrintEmail()">📧 Gửi Email</button>
+      </div>
+      <div id="stPrintBody"></div>
+    </div>
+  </div></div></div>
+
+  <!-- MODALS -->
+  <div class="modal fade" id="modalContract" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-danger text-white py-2"><h6 class="modal-title fw-bold">🔥 Hợp Đồng & Khách Hàng Studio</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã HĐ</label><input type="text" id="hcCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Khách / Cặp Đôi</label><input type="text" id="hcName" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">SĐT</label><input type="text" id="hcPhone" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Email</label><input type="email" id="hcEmail" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Gói Dịch Vụ</label><input type="text" id="hcPkg" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Ngày Sự Kiện</label><input type="date" id="hcDate" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Tổng Giá Trị</label><input type="number" id="hcVal" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Đã Thu</label><input type="number" id="hcPaid" class="form-control form-control-sm" value="0"></div>
+      <div class="col-4"><label class="small fw-bold">Kanban</label><select id="hcStage" class="form-select form-select-sm"><option value="TU_VAN_BAO_GIA">TU_VAN_BAO_GIA</option><option value="DA_COC_CHOT_LICH">DA_COC_CHOT_LICH</option><option value="DANG_HAU_KY">DANG_HAU_KY</option><option value="BAN_GIAO_HOAN_TAT">BAN_GIAO_HOAN_TAT</option></select></div>
+      <div class="col-12 mt-2 p-2 bg-light border rounded"><label class="small fw-bold">📎 Upload Hợp Đồng / Moodboard Drive</label><div class="d-flex gap-1"><input type="file" id="hcDocFile" class="form-control form-control-sm"><button type="button" class="btn btn-outline-primary btn-sm" onclick="uploadHcDoc()">Upload</button></div><div id="hcDocPrev" class="small mt-1"></div></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-danger btn-sm fw-bold" onclick="submitContract()">💾 Lưu Hợp Đồng</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalSched" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-primary text-white py-2"><h6 class="modal-title fw-bold">📅 Xếp Lịch Chụp & Ekip</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Lịch</label><input type="text" id="scCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Ngày Chụp</label><input type="date" id="scDate" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Giờ</label><input type="text" id="scTime" class="form-control form-control-sm" value="07:00"></div>
+      <div class="col-4"><label class="small fw-bold">Mã HĐ</label><input type="text" id="scHd" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Khách Hàng</label><input type="text" id="scCust" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Địa Điểm</label><input type="text" id="scLoc" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Ekip</label><input type="text" id="scCrew" class="form-control form-control-sm"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-primary btn-sm fw-bold" onclick="submitSched()">💾 Lưu Lịch</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalWard" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2"><h6 class="modal-title fw-bold">👗 Váy Cưới & Đạo Cụ</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Đồ</label><input type="text" id="wCode" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Tên Đồ / Thiết Bị</label><input type="text" id="wName" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Giá Thuê/Ngày</label><input type="number" id="wPrice" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Tiền Cọc</label><input type="number" id="wDep" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Trạng Thái</label><select id="wStat" class="form-select form-select-sm"><option value="SAN_SANG">SAN_SANG</option><option value="DANG_THUE">DANG_THUE</option><option value="GIAT_BAO_TRI">GIAT_BAO_TRI</option></select></div>
+      <div class="col-12"><label class="small fw-bold">Khách Đang Giữ</label><input type="text" id="wHold" class="form-control form-control-sm"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-dark btn-sm fw-bold" onclick="submitWard()">💾 Lưu</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalPost" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-info text-dark py-2"><h6 class="modal-title fw-bold">🎬 Hậu Kỳ & Link Giao Khách</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Job</label><input type="text" id="ppCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Mã HĐ</label><input type="text" id="ppHd" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Deadline</label><input type="date" id="ppDue" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Khách Hàng</label><input type="text" id="ppCust" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Editor</label><input type="text" id="ppEd" class="form-control form-control-sm"></div>
+      <div class="col-8"><label class="small fw-bold">Link Drive Thành Phẩm</label><input type="text" id="ppLink" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Trạng Thái</label><select id="ppStat" class="form-select form-select-sm"><option value="CHO_FILE_GOC">CHO_FILE_GOC</option><option value="DANG_RETOUCH">DANG_RETOUCH</option><option value="DA_GIAO_KHACH">DA_GIAO_KHACH</option></select></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-info btn-sm fw-bold" onclick="submitPost()">💾 Lưu Job</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalPay" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-success text-white py-2"><h6 class="modal-title fw-bold">💰 Phiếu Thu Theo Đợt</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-4"><label class="small fw-bold">Mã Phiếu</label><input type="text" id="pyCode" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Mã HĐ</label><input type="text" id="pyHd" class="form-control form-control-sm"></div>
+      <div class="col-4"><label class="small fw-bold">Số Tiền Thu</label><input type="number" id="pyAmt" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Khách Hàng</label><input type="text" id="pyCust" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Đợt Thanh Toán</label><input type="text" id="pyPhase" class="form-control form-control-sm" value="Đợt 1 - Cọc (30%)"></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-success btn-sm fw-bold" onclick="submitPay()">💾 Lưu & Cộng Dồn Công Nợ</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalStImport" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-success text-white py-2"><h6 class="modal-title fw-bold">📥 Import Excel / Sync Drive & Tải File Mẫu</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-3">
+      <div class="col-12"><select id="stImportEnt" class="form-select form-select-sm"><option value="CONTRACT">🔥 Hợp Đồng & Khách Hàng</option><option value="WARDROBE">👗 Kho Váy & Đạo Cụ</option><option value="PACKAGE">💎 Bảng Giá Gói Dịch Vụ</option></select></div>
+      <div class="col-md-6"><div class="p-3 border rounded bg-light"><div class="fw-bold text-success mb-2">1. Upload Excel (.xlsx/.csv)</div><input type="file" id="stExcelIn" class="form-control form-control-sm mb-2" accept=".xlsx,.xls,.csv" onchange="prevStExcel()"><div class="d-flex gap-2"><button class="btn btn-outline-secondary btn-sm fw-bold" onclick="downloadStTemplate()">⬇️ Tải File Mẫu</button><button id="btnStExSync" class="btn btn-success btn-sm fw-bold d-none" onclick="submitStExcel()">🚀 Đồng Bộ (<span id="stExCnt">0</span>)</button></div></div></div>
+      <div class="col-md-6"><div class="p-3 border rounded bg-light"><div class="fw-bold text-primary mb-2">2. Link Google Sheet / Drive</div><input type="text" id="stDriveIn" class="form-control form-control-sm mb-2" placeholder="https://docs.google.com/spreadsheets/d/..."><button class="btn btn-primary btn-sm w-100 fw-bold" onclick="submitStDrive()">🔄 Quét Drive & Đồng Bộ</button></div></div>
+    </div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalStUser" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header bg-dark text-white py-2"><h6 class="modal-title fw-bold">🔐 Tài Khoản</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-6"><label class="small fw-bold">Username</label><input type="text" id="suUser" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Mật Khẩu</label><input type="text" id="suPass" class="form-control form-control-sm"></div>
+      <div class="col-12"><label class="small fw-bold">Họ Tên</label><input type="text" id="suName" class="form-control form-control-sm"></div>
+      <div class="col-6"><label class="small fw-bold">Vai Trò</label><select id="suRole" class="form-select form-select-sm"><option value="ST_ADMIN">ST_ADMIN</option><option value="ST_SALES">ST_SALES</option><option value="ST_CREATIVE">ST_CREATIVE</option><option value="ST_ACCOUNTANT">ST_ACCOUNTANT</option></select></div>
+      <div class="col-6"><label class="small fw-bold">Trạng Thái</label><select id="suStat" class="form-select form-select-sm"><option value="HOAT_DONG">HOAT_DONG</option><option value="KHOA">KHOA</option></select></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-success btn-sm fw-bold" onclick="submitStUser()">Lưu</button></div>
+  </div></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    var ACTIVE_TENANT_ID = <?!= typeof TENANT_ID !== 'undefined' ? JSON.stringify(TENANT_ID) : '""' ?>;
+    var RAW_PAYLOAD = <?!= typeof INITIAL_PAYLOAD_JSON !== 'undefined' ? INITIAL_PAYLOAD_JSON : 'null' ?>;
+    var ST = { currentUser: null, config: {}, packages: [], contracts: [], schedules: [], wardrobe: [], postProd: [], payments: [], users: [], guides: [] };
+    var WR_INLINE = false, HC_DOCS = [], PARSED_ST_EXCEL = [], ST_PRINT = null, CHART_REV = null, CHART_KB = null;
+
+    function fmtVnd(n) { return Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.') + ' đ'; }
+    function showLd(t) { document.getElementById('loadingText').textContent=t||'Đang xử lý...'; document.getElementById('loadingOverlay').classList.remove('d-none'); }
+    function hideLd() { document.getElementById('loadingOverlay').classList.add('d-none'); }
+    function actor() { var u=ST.currentUser||{}; return {actorUser:u.username||'',actorRole:u.role||''}; }
+    function isStAdm() { return ST.currentUser && ST.currentUser.role==='ST_ADMIN'; }
+    function fillStDemo(u,p) { document.getElementById('loginU').value=u; document.getElementById('loginP').value=p; }
+    function switchStTab(id, btn) {
+      document.querySelectorAll('.st-tab').forEach(function(s){s.classList.add('d-none');});
+      document.getElementById(id).classList.remove('d-none');
+      document.querySelectorAll('.desktop-tabs .nav-link, .mobile-bottom-nav button').forEach(function(b){b.classList.remove('active');});
+      if(btn) btn.classList.add('active');
+    }
+
+    function submitStLogin() {
+      showLd('Đang xác thực...');
+      google.script.run.withSuccessHandler(function(r){
+        hideLd();
+        if(r && r.success) { ST.currentUser=r.user; document.getElementById('authGateOverlay').classList.add('d-none'); applyStRbac(); switchStTab('tDash', document.querySelector('.desktop-tabs .nav-link')); renderAllSt(); }
+        else { var e=document.getElementById('loginErr'); e.textContent=(r&&r.error)||'Lỗi!'; e.classList.remove('d-none'); }
+      }).verifyStLogin({username:document.getElementById('loginU').value,password:document.getElementById('loginP').value,tenantId:ACTIVE_TENANT_ID});
+    }
+    function logoutSt() { ST.currentUser=null; document.getElementById('authGateOverlay').classList.remove('d-none'); }
+    function reloadSt() { showLd('Đang đồng bộ...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateSt(r);}).getStInitialData(ACTIVE_TENANT_ID); }
+    function applyStRbac() {
+      var u=ST.currentUser||{}, adm=u.role==='ST_ADMIN', mgr=adm||u.role==='ST_SALES'||u.role==='ST_ACCOUNTANT';
+      document.getElementById('hdrStUser').textContent=u.fullName||''; document.getElementById('hdrStRole').textContent=u.role||'';
+      document.querySelectorAll('.admin-only-el').forEach(function(el){el.classList.toggle('d-none',!adm);});
+      document.querySelectorAll('.manager-admin-only').forEach(function(el){el.classList.toggle('d-none',!mgr);});
+    }
+    function hydrateSt(d) {
+      if(!d||!d.success) return;
+      ST.config=d.config||{}; ST.users=d.users||[]; ST.guides=d.guides||[]; ST.packages=d.packages||[];
+      ST.contracts=d.contracts||[]; ST.schedules=d.schedules||[]; ST.wardrobe=d.wardrobe||[]; ST.postProd=d.postProd||[]; ST.payments=d.payments||[];
+      document.getElementById('hdrStName').textContent=ST.config.STUDIO_NAME||'LUMIÈRE STUDIO';
+      document.getElementById('hdrStSub').textContent='Hotline: '+(ST.config.HOTLINE||'')+' • '+(ST.config.ADDRESS||'');
+      document.getElementById('authSub').textContent=ST.config.STUDIO_NAME||'';
+      renderAllSt();
+    }
+
+    function renderCharts() {
+      if(typeof Chart==='undefined') return;
+      var ctrs=ST.contracts||[];
+      var ctx1=document.getElementById('chartRevenueBar');
+      if(ctx1) {
+        if(CHART_REV) CHART_REV.destroy();
+        CHART_REV=new Chart(ctx1, {
+          type:'bar',
+          data:{
+            labels: ctrs.map(function(c){return c.contractCode;}),
+            datasets:[
+              {label:'Tổng Hợp Đồng',data:ctrs.map(function(c){return c.totalValue;}),backgroundColor:'#9D174D',borderRadius:6},
+              {label:'Thực Thu',data:ctrs.map(function(c){return c.paidAmount;}),backgroundColor:'#10B981',borderRadius:6}
+            ]
+          },
+          options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}}}
+        });
+      }
+      var ctx2=document.getElementById('chartKanbanDonut');
+      if(ctx2) {
+        if(CHART_KB) CHART_KB.destroy();
+        var stages=['TU_VAN_BAO_GIA','DA_COC_CHOT_LICH','DANG_HAU_KY','BAN_GIAO_HOAN_TAT'];
+        CHART_KB=new Chart(ctx2, {
+          type:'doughnut',
+          data:{
+            labels:['Tư vấn','Đã cọc chốt lịch','Đang hậu kỳ','Bàn giao xong'],
+            datasets:[{data:stages.map(function(s){return ctrs.filter(function(c){return c.kanbanStage===s;}).length;}),backgroundColor:['#64748B','#3B82F6','#F59E0B','#10B981']}]
+          },
+          options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}
+        });
+      }
+    }
+
+    function renderAllSt() {
+      var ctrs=ST.contracts||[], totVal=ctrs.reduce(function(s,c){return s+(c.totalValue||0);},0), totPaid=ctrs.reduce(function(s,c){return s+(c.paidAmount||0);},0);
+      document.getElementById('kpiActiveHd').textContent=ctrs.filter(function(c){return c.kanbanStage!=='BAN_GIAO_HOAN_TAT';}).length;
+      document.getElementById('kpiSched').textContent=(ST.schedules||[]).filter(function(s){return s.status!=='HOAN_THANH';}).length;
+      document.getElementById('kpiPaid').textContent=fmtVnd(totPaid);
+      document.getElementById('kpiDebt').textContent=fmtVnd(Math.max(0,totVal-totPaid));
+      document.getElementById('kpiCollectRate').textContent='Tỷ lệ thu: '+(totVal?Math.round(totPaid*100/totVal):0)+'%';
+
+      document.getElementById('dashTimeline').innerHTML=(ST.schedules||[]).map(function(s){
+        return '<div class="p-2 border rounded bg-light d-flex justify-content-between align-items-center"><div><strong>'+s.shootDate+' ('+s.callTime+')</strong> • '+s.custName+'<div class="small text-muted">📍 '+s.location+' • '+s.crew+'</div></div><span class="badge bg-primary">'+s.status+'</span></div>';
+      }).join('');
+      document.getElementById('dashPostProd').innerHTML=(ST.postProd||[]).map(function(j){
+        return '<div class="p-2 border rounded bg-light d-flex justify-content-between align-items-center"><div><strong>'+j.jobCode+'</strong> • '+j.custName+'<div class="small text-muted">Editor: '+j.editor+' • Deadline: '+j.deadline+'</div></div><span class="badge '+(j.status==='DA_GIAO_KHACH'?'bg-success':'bg-warning text-dark')+'">'+j.status+'</span></div>';
+      }).join('');
+
+      renderCharts();
+
+      ['TU_VAN_BAO_GIA','DA_COC_CHOT_LICH','DANG_HAU_KY','BAN_GIAO_HOAN_TAT'].forEach(function(st){
+        var sub=ctrs.filter(function(c){return (c.kanbanStage||'TU_VAN_BAO_GIA')===st;});
+        document.getElementById('skbCnt'+st).textContent=sub.length;
+        document.getElementById('skb'+st).innerHTML=sub.map(function(c){
+          var pct=c.totalValue?Math.min(100,Math.round(c.paidAmount*100/c.totalValue)):0;
+          return '<div class="p-2 bg-white border rounded shadow-sm" draggable="true" ondragstart="event.dataTransfer.setData(\'text/plain\',\''+c.contractCode+'\')">'
+            +'<div class="d-flex justify-content-between"><strong class="small text-primary">'+c.contractCode+'</strong><button class="btn btn-outline-dark btn-sm py-0 px-1" onclick="openStPrint(\'CONTRACT\',\''+c.contractCode+'\')">🖨️</button></div>'
+            +'<div class="fw-bold">'+c.custName+'</div><div class="small text-muted">'+c.pkgName+'</div>'
+            +'<div class="small fw-bold text-danger">HĐ: '+fmtVnd(c.totalValue)+' (Thu '+pct+'%)</div>'
+            +'<div class="progress my-1" style="height:5px;"><div class="progress-bar bg-success" style="width:'+pct+'%"></div></div>'
+            +'<div class="d-flex gap-1 mt-1"><button class="btn btn-outline-primary btn-sm py-0 px-1" style="font-size:0.7rem;" onclick="editContract(\''+c.contractCode+'\')">Sửa</button></div></div>';
+        }).join('')||'<div class="small text-muted text-center">Trống</div>';
+      });
+      document.getElementById('contractBody').innerHTML=ctrs.map(function(c){
+        var docs=[];try{docs=JSON.parse(c.docsJson||'[]');}catch(e){}
+        var dh=docs.map(function(x){return '<a href="'+x.url+'" target="_blank" class="badge bg-light text-primary border text-decoration-none">📎 '+x.name+'</a>';}).join(' ')||'-';
+        return '<tr><td>'+c.contractCode+'</td><td>'+c.custName+'</td><td>'+c.pkgName+'</td><td class="text-end">'+fmtVnd(c.totalValue)+'</td><td class="text-end text-success fw-bold">'+fmtVnd(c.paidAmount)+'</td><td>'+c.eventDate+'</td><td>'+dh+'</td><td><span class="badge bg-dark">'+c.kanbanStage+'</span></td><td><button class="btn btn-outline-dark btn-sm py-0 me-1" onclick="openStPrint(\'CONTRACT\',\''+c.contractCode+'\')">🖨️</button><button class="btn btn-outline-primary btn-sm py-0" onclick="editContract(\''+c.contractCode+'\')">✏️</button></td></tr>';
+      }).join('');
+
+      document.getElementById('schedBody').innerHTML=(ST.schedules||[]).map(function(s){ return '<tr><td>'+s.schCode+'</td><td>'+s.shootDate+' '+s.callTime+'</td><td>'+s.contractCode+'</td><td>'+s.custName+'</td><td>'+s.location+'</td><td>'+s.crew+'</td><td><span class="badge bg-primary">'+s.status+'</span></td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editSched(\''+s.schCode+'\')">✏️</button></td></tr>'; }).join('');
+      document.getElementById('wardBody').innerHTML=(ST.wardrobe||[]).map(function(w){
+        if(WR_INLINE) return '<tr data-wr-in="'+w.itemCode+'"><td>'+w.itemCode+'</td><td>'+w.itemName+'</td><td>'+w.category+'</td><td>'+w.size+'</td><td><input type="number" class="form-control form-control-sm text-end in-rp" value="'+w.rentPrice+'"></td><td>'+fmtVnd(w.deposit)+'</td><td><select class="form-select form-select-sm in-ws"><option value="SAN_SANG" '+(w.status==='SAN_SANG'?'selected':'')+'>SAN_SANG</option><option value="DANG_THUE" '+(w.status==='DANG_THUE'?'selected':'')+'>DANG_THUE</option><option value="GIAT_BAO_TRI" '+(w.status==='GIAT_BAO_TRI'?'selected':'')+'>GIAT_BAO_TRI</option></select></td><td>'+w.holder+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editWard(\''+w.itemCode+'\')">✏️</button></td></tr>';
+        return '<tr><td>'+w.itemCode+'</td><td>'+w.itemName+'</td><td>'+w.category+'</td><td>'+w.size+'</td><td class="text-end">'+fmtVnd(w.rentPrice)+'</td><td class="text-end">'+fmtVnd(w.deposit)+'</td><td><span class="badge '+(w.status==='SAN_SANG'?'bg-success':'bg-warning text-dark')+'">'+w.status+'</span></td><td>'+w.holder+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editWard(\''+w.itemCode+'\')">✏️</button></td></tr>';
+      }).join('');
+      document.getElementById('postBody').innerHTML=(ST.postProd||[]).map(function(j){ return '<tr><td>'+j.jobCode+'</td><td>'+j.contractCode+'</td><td>'+j.custName+'</td><td>'+j.editor+'</td><td>'+j.deadline+'</td><td><a href="'+j.driveLink+'" target="_blank">🔗 Drive</a></td><td><span class="badge bg-info text-dark">'+j.status+'</span></td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editPost(\''+j.jobCode+'\')">✏️</button></td></tr>'; }).join('');
+      document.getElementById('payBody').innerHTML=(ST.payments||[]).map(function(p){ return '<tr><td>'+p.payCode+'</td><td>'+p.payDate+'</td><td>'+p.contractCode+'</td><td>'+p.custName+'</td><td>'+p.phase+'</td><td class="text-end fw-bold text-success">'+fmtVnd(p.amount)+'</td><td>'+p.method+'</td><td><button class="btn btn-outline-dark btn-sm py-0" onclick="openStPrint(\'PAY\',\''+p.payCode+'\')">🖨️</button></td></tr>'; }).join('');
+      document.getElementById('pkgBody').innerHTML=(ST.packages||[]).map(function(k){ return '<tr><td>'+k.pkgCode+'</td><td class="fw-bold">'+k.pkgName+'</td><td>'+k.category+'</td><td class="text-end fw-bold text-danger">'+fmtVnd(k.price)+'</td><td>'+k.teamDesc+'</td><td class="small">'+k.perks+'</td></tr>'; }).join('');
+
+      var adm=isStAdm();
+      document.getElementById('stSetBox').classList.toggle('d-none',!adm);
+      document.getElementById('stSetLock').classList.toggle('d-none',adm);
+      if(adm){
+        document.getElementById('cfgSName').value=ST.config.STUDIO_NAME||''; document.getElementById('cfgSHot').value=ST.config.HOTLINE||'';
+        document.getElementById('cfgSEmail').value=ST.config.ALERT_EMAIL||''; document.getElementById('cfgSAddr').value=ST.config.ADDRESS||'';
+        document.getElementById('cfgSBank').value=ST.config.BANK_INFO_QR||''; document.getElementById('cfgSAuto').value=ST.config.AUTO_NOTIFY_EMAIL_ZALO||'ON';
+        document.getElementById('stUserBody').innerHTML=(ST.users||[]).map(function(u){return '<tr><td>'+u.username+'</td><td>'+u.fullName+'</td><td>'+u.role+'</td><td>'+u.status+'</td><td><button class="btn btn-outline-primary btn-sm py-0" onclick="editStUser(\''+u.username+'\')">✏️</button></td></tr>';}).join('');
+      }
+      document.getElementById('stGuideBox').innerHTML=(ST.guides||[]).map(function(g){return '<div class="col-md-6"><div class="p-2 border rounded bg-light"><strong>'+g.group+'</strong>: '+g.term+'<div class="small">'+g.plainMeaning+'</div></div></div>';}).join('');
+    }
+
+    function toggleStCrm(m){ document.getElementById('stKbBox').classList.toggle('d-none',m==='TB'); document.getElementById('stTbBox').classList.toggle('d-none',m!=='TB'); }
+    function onStDrop(ev,st){ ev.preventDefault(); var c=ev.dataTransfer.getData('text/plain'); if(c){ var a=actor(); showLd('Chuyển cột...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateSt(r);}).updateStKanban({contractCode:c,newStage:st,actorUser:a.actorUser,actorRole:a.actorRole,tenantId:ACTIVE_TENANT_ID}); } }
+    function toggleWrInline(){ WR_INLINE=!WR_INLINE; document.getElementById('btnSaveWrIn').classList.toggle('d-none',!WR_INLINE); renderAllSt(); }
+    function saveWrInline(){ var items=[]; document.querySelectorAll('#wardBody tr[data-wr-in]').forEach(function(tr){items.push({itemCode:tr.getAttribute('data-wr-in'),rentPrice:tr.querySelector('.in-rp').value,status:tr.querySelector('.in-ws').value});}); var a=actor(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){WR_INLINE=false;document.getElementById('btnSaveWrIn').classList.add('d-none');hideLd();hydrateSt(r);}).bulkUpdateStList({listType:'WARDROBE',items:items,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openStPrint(t,id){ ST_PRINT={t:t,id:id}; renderStPrint(); new bootstrap.Modal(document.getElementById('modalStPrint')).show(); }
+    function renderStPrint(){
+      if(!ST_PRINT)return;
+      var w=document.getElementById('stPaper').value==='K80'?'80mm':'100%', cfg=ST.config||{}, body='';
+      if(ST_PRINT.t==='CONTRACT'){
+        var c=(ST.contracts||[]).find(function(x){return x.contractCode===ST_PRINT.id;})||{};
+        body='<h5>HỢP ĐỒNG DỊCH VỤ STUDIO ('+c.contractCode+')</h5><p>Khách hàng: <strong>'+c.custName+'</strong> | SĐT: '+c.phone+'</p><p>Gói dịch vụ: '+c.pkgName+' | Ngày sự kiện: '+c.eventDate+'</p><p>Tổng giá trị: <strong>'+fmtVnd(c.totalValue)+'</strong> | Đã thanh toán: <strong>'+fmtVnd(c.paidAmount)+'</strong></p>';
+      } else {
+        var p=(ST.payments||[]).find(function(x){return x.payCode===ST_PRINT.id;})||{};
+        body='<h5>BIÊN LAI THU TIỀN STUDIO ('+p.payCode+')</h5><p>Hợp đồng: '+p.contractCode+' | Khách hàng: <strong>'+p.custName+'</strong></p><p>Đợt: '+p.phase+' | Số tiền thu: <strong>'+fmtVnd(p.amount)+'</strong></p>';
+      }
+      document.getElementById('stPrintBody').innerHTML='<div style="width:'+w+';margin:auto;border:1px solid #ccc;padding:14px;font-size:12px;"><div class="text-center border-bottom pb-2 mb-2"><strong>'+(cfg.STUDIO_NAME||'LUMIÈRE STUDIO')+'</strong><div>'+(cfg.ADDRESS||'')+'</div></div>'+body+'<div class="small border-top pt-2">QR: '+(cfg.BANK_INFO_QR||'')+'</div></div>';
+    }
+    function sendStPrintEmail(){ var a=actor(); showLd('Gửi Email...'); google.script.run.withSuccessHandler(function(r){hideLd();alert(r.sent?'Đã gửi!':r.reason);}).sendStNotificationNow({docType:ST_PRINT.t,subjectTitle:'Chứng từ '+ST_PRINT.id,summaryLines:[{label:'Mã',value:ST_PRINT.id}],recipientEmail:document.getElementById('stPrintEmail').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openContractModal(){ HC_DOCS=[]; document.getElementById('hcCode').value='HD-260'+((ST.contracts||[]).length+1); document.getElementById('hcDocPrev').textContent=''; new bootstrap.Modal(document.getElementById('modalContract')).show(); }
+    function editContract(c){ var x=(ST.contracts||[]).find(function(k){return k.contractCode===c;}); if(!x)return; document.getElementById('hcCode').value=x.contractCode; document.getElementById('hcName').value=x.custName; document.getElementById('hcPhone').value=x.phone; document.getElementById('hcEmail').value=x.email; document.getElementById('hcPkg').value=x.pkgName; document.getElementById('hcDate').value=x.eventDate; document.getElementById('hcVal').value=x.totalValue; document.getElementById('hcPaid').value=x.paidAmount; document.getElementById('hcStage').value=x.kanbanStage; try{HC_DOCS=JSON.parse(x.docsJson||'[]');}catch(e){HC_DOCS=[];} document.getElementById('hcDocPrev').textContent=HC_DOCS.map(function(d){return d.name;}).join(', '); new bootstrap.Modal(document.getElementById('modalContract')).show(); }
+    function uploadHcDoc(){ var inp=document.getElementById('hcDocFile'); if(!inp.files||!inp.files.length)return; var f=inp.files[0],r=new FileReader(); r.onload=function(ev){ var a=actor(); showLd('Upload...'); google.script.run.withSuccessHandler(function(res){hideLd();HC_DOCS.push({name:res.fileName,type:res.fileType,url:res.fileUrl});document.getElementById('hcDocPrev').textContent=HC_DOCS.map(function(d){return d.name;}).join(', ');}).uploadStDocument({fileName:f.name,mimeType:f.type,base64Data:ev.target.result.split(',')[1],actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }; r.readAsDataURL(f); }
+    function submitContract(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalContract')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateSt(r);}).saveStContract({contractCode:document.getElementById('hcCode').value,custName:document.getElementById('hcName').value,phone:document.getElementById('hcPhone').value,email:document.getElementById('hcEmail').value,pkgName:document.getElementById('hcPkg').value,eventDate:document.getElementById('hcDate').value,totalValue:document.getElementById('hcVal').value,paidAmount:document.getElementById('hcPaid').value,kanbanStage:document.getElementById('hcStage').value,docsJson:JSON.stringify(HC_DOCS),actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openSchedModal(){ document.getElementById('scCode').value='SCH-00'+((ST.schedules||[]).length+1); new bootstrap.Modal(document.getElementById('modalSched')).show(); }
+    function editSched(c){ var x=(ST.schedules||[]).find(function(k){return k.schCode===c;}); if(!x)return; document.getElementById('scCode').value=x.schCode; document.getElementById('scDate').value=x.shootDate; document.getElementById('scTime').value=x.callTime; document.getElementById('scHd').value=x.contractCode; document.getElementById('scCust').value=x.custName; document.getElementById('scLoc').value=x.location; document.getElementById('scCrew').value=x.crew; new bootstrap.Modal(document.getElementById('modalSched')).show(); }
+    function submitSched(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalSched')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateSt(r);}).saveStSchedule({schCode:document.getElementById('scCode').value,shootDate:document.getElementById('scDate').value,callTime:document.getElementById('scTime').value,contractCode:document.getElementById('scHd').value,custName:document.getElementById('scCust').value,location:document.getElementById('scLoc').value,crew:document.getElementById('scCrew').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openWardModal(){ document.getElementById('wCode').value='VC-00'+((ST.wardrobe||[]).length+1); new bootstrap.Modal(document.getElementById('modalWard')).show(); }
+    function editWard(c){ var x=(ST.wardrobe||[]).find(function(k){return k.itemCode===c;}); if(!x)return; document.getElementById('wCode').value=x.itemCode; document.getElementById('wName').value=x.itemName; document.getElementById('wPrice').value=x.rentPrice; document.getElementById('wDep').value=x.deposit; document.getElementById('wStat').value=x.status; document.getElementById('wHold').value=x.holder; new bootstrap.Modal(document.getElementById('modalWard')).show(); }
+    function submitWard(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalWard')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateSt(r);}).saveStWardrobe({itemCode:document.getElementById('wCode').value,itemName:document.getElementById('wName').value,rentPrice:document.getElementById('wPrice').value,deposit:document.getElementById('wDep').value,status:document.getElementById('wStat').value,holder:document.getElementById('wHold').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openPostModal(){ document.getElementById('ppCode').value='HK-00'+((ST.postProd||[]).length+1); new bootstrap.Modal(document.getElementById('modalPost')).show(); }
+    function editPost(c){ var x=(ST.postProd||[]).find(function(k){return k.jobCode===c;}); if(!x)return; document.getElementById('ppCode').value=x.jobCode; document.getElementById('ppHd').value=x.contractCode; document.getElementById('ppDue').value=x.deadline; document.getElementById('ppCust').value=x.custName; document.getElementById('ppEd').value=x.editor; document.getElementById('ppLink').value=x.driveLink; document.getElementById('ppStat').value=x.status; new bootstrap.Modal(document.getElementById('modalPost')).show(); }
+    function submitPost(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalPost')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateSt(r);}).saveStPostProd({jobCode:document.getElementById('ppCode').value,contractCode:document.getElementById('ppHd').value,deadline:document.getElementById('ppDue').value,custName:document.getElementById('ppCust').value,editor:document.getElementById('ppEd').value,driveLink:document.getElementById('ppLink').value,status:document.getElementById('ppStat').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openPayModal(){ document.getElementById('pyCode').value='PT-00'+((ST.payments||[]).length+1); new bootstrap.Modal(document.getElementById('modalPay')).show(); }
+    function submitPay(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalPay')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateSt(r);}).saveStPayment({payCode:document.getElementById('pyCode').value,contractCode:document.getElementById('pyHd').value,amount:document.getElementById('pyAmt').value,custName:document.getElementById('pyCust').value,phase:document.getElementById('pyPhase').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function openStImportModal(ent){ PARSED_ST_EXCEL=[]; if(ent) document.getElementById('stImportEnt').value=ent; document.getElementById('btnStExSync').classList.add('d-none'); new bootstrap.Modal(document.getElementById('modalStImport')).show(); }
+    function downloadStTemplate(){
+      var ent=document.getElementById('stImportEnt').value, t={
+        CONTRACT:[['MA_HD','TEN_KHACH_HANG','SO_DIEN_THOAI','EMAIL','TEN_GOI_DICH_VU','TONG_GIA_TRI','DA_THANH_TOAN','NGAY_SU_KIEN','KANBAN_STAGE'],['HD-2610','Cặp đôi Anh & Em','0909123456','ae@gmail.com','Pre-Wedding Đà Lạt VIP',28000000,8400000,'2026-12-20','DA_COC_CHOT_LICH']],
+        WARDROBE:[['MA_DO','TEN_TRANG_PHUC','PHAN_LOAI','SIZE','GIA_THUE_NGAY','TIEN_COC','TRANG_THAI','KHACH_GIU'],['VC-010','Váy Xòe Công Chúa #10','VAY_CUOI','S',3500000,6000000,'SAN_SANG','']],
+        PACKAGE:[['MA_GOI','TEN_GOI_DICH_VU','PHAN_LOAI','GIA_TRON_GOI','THOI_LUONG_EKIP','QUYEN_LOI'],['PKG-010','Gói Phóng Sự Cưới Sáng + Tối','PHONG_SU_CUOI',26000000,'2 Photo + 2 Quay','Full ngày + Phim 4K']]
+      };
+      var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(t[ent]),ent); XLSX.writeFile(wb,'File_Mau_'+ent+'_GS014.xlsx');
+    }
+    function prevStExcel(){ var inp=document.getElementById('stExcelIn'); if(!inp.files||!inp.files.length)return; var rd=new FileReader(); rd.onload=function(ev){ var wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'}); var raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}); PARSED_ST_EXCEL=raw.slice(1).filter(function(r){return r.join('').trim();}); document.getElementById('stExCnt').textContent=PARSED_ST_EXCEL.length; document.getElementById('btnStExSync').classList.toggle('d-none',!PARSED_ST_EXCEL.length); }; rd.readAsArrayBuffer(inp.files[0]); }
+    function submitStExcel(){ var a=actor(), ent=document.getElementById('stImportEnt').value; bootstrap.Modal.getInstance(document.getElementById('modalStImport')).hide(); showLd('Đồng bộ...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateSt(r);}).syncStEntityBatch({entityType:ent,rows:PARSED_ST_EXCEL,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+    function submitStDrive(){ var a=actor(), ent=document.getElementById('stImportEnt').value; bootstrap.Modal.getInstance(document.getElementById('modalStImport')).hide(); showLd('Đồng bộ Drive...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateSt(r);}).syncStEntityDrive({entityType:ent,driveUrl:document.getElementById('stDriveIn').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    function saveStSetForm(){ var a=actor(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateSt(r);}).saveStSettings({config:{STUDIO_NAME:document.getElementById('cfgSName').value,HOTLINE:document.getElementById('cfgSHot').value,ALERT_EMAIL:document.getElementById('cfgSEmail').value,ADDRESS:document.getElementById('cfgSAddr').value,BANK_INFO_QR:document.getElementById('cfgSBank').value,AUTO_NOTIFY_EMAIL_ZALO:document.getElementById('cfgSAuto').value},actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+    function setupStDailyEmail(){ var a=actor(); showLd('Cài Trigger...'); google.script.run.withSuccessHandler(function(r){hideLd();alert(r.message);}).installStDailyEmailTrigger({actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+    function testStDigestEmail(){ var a=actor(); showLd('Gửi Email...'); google.script.run.withSuccessHandler(function(r){hideLd();alert(r.sent?'Đã gửi tới '+r.recipients.join(', '):r.reason);}).sendDailyStDigestNow({actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+    function openStUserModal(){ new bootstrap.Modal(document.getElementById('modalStUser')).show(); }
+    function editStUser(u){ var x=(ST.users||[]).find(function(k){return k.username===u;}); if(!x)return; document.getElementById('suUser').value=x.username; document.getElementById('suPass').value=x.password; document.getElementById('suName').value=x.fullName; document.getElementById('suRole').value=x.role; document.getElementById('suStat').value=x.status; new bootstrap.Modal(document.getElementById('modalStUser')).show(); }
+    function submitStUser(){ var a=actor(); bootstrap.Modal.getInstance(document.getElementById('modalStUser')).hide(); showLd('Lưu...'); google.script.run.withSuccessHandler(function(r){hideLd();hydrateSt(r);}).saveStUserAccount({username:document.getElementById('suUser').value,password:document.getElementById('suPass').value,fullName:document.getElementById('suName').value,role:document.getElementById('suRole').value,status:document.getElementById('suStat').value,actorUser:a.actorUser,tenantId:ACTIVE_TENANT_ID}); }
+
+    window.addEventListener('DOMContentLoaded', function() { hydrateSt(RAW_PAYLOAD); });
+  </script>
+</body>
+</html>

@@ -17,3 +17,9 @@ coverage/
 reports/local/
 planning/company-kit/work/.state.lock
 *.tmp
+.mypy_cache/
+*.log
+.DS_Store
+Thumbs.db
+/Web-App-Template-GitHub-Bundle/
+/Web-App-Template/
